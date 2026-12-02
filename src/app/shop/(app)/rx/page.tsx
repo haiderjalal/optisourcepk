@@ -5,7 +5,6 @@ import { requireUser } from "@/server/shop/dal";
 import {
   listRxJobs,
   listReadyToInvoice,
-  listRxMonthly,
   type RxJob,
   type RxSearch,
 } from "@/services/shop/rx.service";
@@ -20,7 +19,7 @@ import { deleteRxOrderAction } from "@/features/shop/rx/actions";
 import { ButtonLink } from "@/components/ui/button";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { inputClass } from "@/components/ui/field";
-import { formatAmount, formatPkr, formatPower, formatRxNo } from "@/lib/format";
+import { formatAmount, formatPower, formatRxNo } from "@/lib/format";
 import { ShowMore } from "@/components/ui/show-more";
 import { listLimit } from "@/lib/list-pagination";
 
@@ -37,12 +36,6 @@ function invoiceCaption(job: RxJob): string {
       : "";
   return `Invoice ${job.invoiceNo}${state}`;
 }
-
-const MONTH_NAME = new Intl.DateTimeFormat("en-PK", {
-  month: "long",
-  year: "numeric",
-  timeZone: "UTC",
-});
 
 const STATUSES = [
   { value: "all", label: "All" },
@@ -89,9 +82,8 @@ export default async function RxOrdersPage({
     status,
   };
 
-  const [jobs, months, ready] = await Promise.all([
+  const [jobs, ready] = await Promise.all([
     listRxJobs(search, limit + 1),
-    listRxMonthly(),
     listReadyToInvoice(),
   ]);
   const hasMore = jobs.length > limit;
@@ -497,88 +489,6 @@ export default async function RxOrdersPage({
           />
         </section>
       )}
-
-      <section className="shadow-lift overflow-hidden rounded-2xl bg-white">
-        <div className="border-b border-mist-200 px-5 py-4">
-          <h2 className="text-base font-semibold">RX sales by month</h2>
-          <p className="text-navy-500 mt-1 text-xs">
-            Issued invoices only, voids excluded. Sales are line totals after
-            discount, before freight and tax.
-          </p>
-        </div>
-        {months.length === 0 ? (
-          <p className="text-navy-500 px-5 py-6 text-sm">
-            No RX invoices issued yet.
-          </p>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[560px] text-sm">
-              <caption className="sr-only">RX sales, cost and profit</caption>
-              <thead>
-                <tr className="text-navy-500 bg-mist-100 text-left text-xs">
-                  <th scope="col" className="px-5 py-2.5 font-medium">
-                    Month
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-3 py-2.5 text-right font-medium"
-                  >
-                    Lenses
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-3 py-2.5 text-right font-medium"
-                  >
-                    Sales
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-3 py-2.5 text-right font-medium"
-                  >
-                    Cost
-                  </th>
-                  <th
-                    scope="col"
-                    className="px-5 py-2.5 text-right font-medium"
-                  >
-                    Profit
-                  </th>
-                </tr>
-              </thead>
-              <tbody>
-                {months.map((m) => (
-                  <tr key={m.month} className="border-t border-mist-200">
-                    <td className="px-5 py-2.5 font-medium">
-                      {MONTH_NAME.format(new Date(`${m.month}T00:00:00Z`))}
-                      {m.missing_cost > 0 && (
-                        <span className="block text-xs font-normal text-amber-700">
-                          {m.missing_cost}{" "}
-                          {m.missing_cost === 1 ? "line has" : "lines have"} no
-                          purchase price
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">
-                      {m.lenses}
-                    </td>
-                    <td className="px-3 py-2.5 text-right tabular-nums">
-                      {formatAmount(m.sales)}
-                    </td>
-                    <td className="text-navy-500 px-3 py-2.5 text-right tabular-nums">
-                      {formatAmount(m.cost)}
-                    </td>
-                    <td
-                      className={`px-5 py-2.5 text-right font-semibold tabular-nums ${m.profit < 0 ? "text-amber-700" : ""}`}
-                    >
-                      {formatPkr(m.profit)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </section>
     </div>
   );
 }
