@@ -50,9 +50,11 @@ Not yet checked: a real Supabase project. Use PostgreSQL 15 or newer, and add `r
 
 ## 4. Open decisions for you
 
-1. **Separate Supabase project, or a `retail` schema in this project?**
-   - *Separate project (recommended).* OpticShop is built for one project per shop. Retail data and its logins stay apart from wholesale, and the wholesale `using (true)` policies cannot expose retail data. The cost is a second project and a second set of keys.
-   - *Same project, `retail` schema.* One bill and one login, but every authenticated user of the project can read and write retail data, and exposing the schema is a project-wide setting.
+1. **Decided: `retail` schema in the same Supabase project.** Consequences to accept or change:
+   - Any authenticated user of the project can read and write retail data. The retail policies copy the wholesale `using (true)` rule, so tightening them is a separate step.
+   - Exposing `retail` in the Data API is a project-wide setting, and so is the auth user pool.
+   - The script can run on the existing project as-is: it creates only the `retail` schema and changes nothing in `public`. It must still be run by you, in the SQL editor, once.
+   - The separate-project option (recommended earlier, for isolation) remains available if the data needs stronger separation later.
 2. **Does retail need its own login?** The current policies let any authenticated user in a project see everything. If retail is separate, the question is whether it uses the same owner account, its own accounts, or OpticShop's staff model (`is_staff`, `claim_owner`).
 3. **Merge the OpticShop code into this repo, or keep it apart?**
    - *Keep apart (recommended for now).* It is a separate product with its own repo and deployment. Merging means maintaining two copies of the same business in one codebase. Shared pieces such as logging, rate limiting and PDFs can be extracted later.
