@@ -92,7 +92,23 @@ Decision (owner): move OpticShop into this project, not keep its own Supabase pr
 - Data is not moved. Its Supabase project (fryttjnqfqvtpkqxqsqm) is not connected to this account. The owner needs to export the data.
 - The /retail pages built in section 6 read the old wholesale-copy tables, so they break against this schema. They are replaced when the OpticShop app code is merged.
 
-## 8. What was and was not done
+## 8. The merged retail app (OpticShop under /retail)
+
+Owner decisions: move OpticShop into this project (section 7); same login as wholesale; /shop and /retail stay separate sections.
+
+- **Code:** OpticShop's 93 files, copied into `src/retail/` (components, features, lib, types, constants, styles) and `src/app/retail/` (the (app) pages and the public invoice route `i/[token]`). Imports were rewritten to `@/retail/...`.
+- **Routes:** `/retail` is the dashboard; `/retail/orders`, `/retail/inventory`, `/retail/expenses`, `/retail/reports`, `/retail/settings`, `/retail/customers/[id]`. Internal links and `revalidatePath` calls were rewritten to match.
+- **Database:** every query goes through `src/retail/lib/supabase/server.ts`, which targets the `retail` schema (`db: { schema: "retail" }`). Same project URL and key as `/shop`.
+- **Sign-in:** the shared `/shop/login`. OpticShop's own login page and sign-up were not copied; sign-out returns to `/shop/login`. The first signed-in user becomes the retail owner (`claim_owner`), as in OpticShop.
+- **Gate:** `src/proxy.ts` covers `/retail`. `/retail/i/*` (the WhatsApp invoice link) is public, as in OpticShop.
+- **Styles:** `src/retail/styles/retail.css` is a separate Tailwind entry. Its theme tokens are prefixed `retail-` (for example `rounded-retail-xl`, `font-retail-sans`), and its base rules are scoped to `.retail-root`, so /shop's utilities and typography do not change.
+- **Dependencies added:** `@base-ui/react`, `cmdk`, `next-themes`, `sonner`, `tw-animate-css`, `cn`.
+- **Not carried over:** OpticShop's strict nonce CSP. Its proxy set one per request, and Next needs the root layout to render per request to apply it. Doing that here would make the whole public site dynamic, so /retail uses the same headers as /shop. The rate limits and row level security in the database still apply.
+- **Data:** not moved. Its Supabase project is not connected to this account.
+- **Checks:** typecheck, ESLint and a production build pass. The copied unit tests pass (13 of 13). Signed-out requests to /retail, /retail/orders and /retail/nope redirect to /shop/login; /shop and /shop/login behave as before. The invoice route returns 500 here because the placeholder Supabase URL is unreachable.
+- **Not checked:** any page against live data.
+
+## 9. What was and was not done
 
 - **Done:** worktree and branch `feature/retail-schema`; the retail script; the scratch verification; this plan.
 - **Not done:** no run against any Supabase project; no migration applied; no `/retail` route; no OpticShop code merged; nothing pushed; `main` and `chore/hide-rx-monthly-sales` untouched.

@@ -1,45 +1,29 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { requireRetailUser } from "@/server/retail/dal";
-import { signOut } from "@/features/shop/auth/actions";
+import { Bricolage_Grotesque, Figtree, JetBrains_Mono } from "next/font/google";
+
+import { Toaster } from "@/retail/components/ui/sonner";
+
+import "@/retail/styles/retail.css";
+
+const figtree = Figtree({ variable: "--font-figtree", subsets: ["latin"] });
+const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin"] });
+const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "Retail", template: "%s · Retail" },
-  robots: { index: false, follow: false, nocache: true },
+  // Internal business app: keep every page out of search engines.
+  robots: { index: false, follow: false },
 };
 
 /**
- * Shell for the retail shop. Same owner login as `/shop`; the data it reads
- * comes from the `retail` schema.
+ * The retail app inside the shared root layout. Its styles are scoped to
+ * `.retail-root`, so the wholesale `/shop` pages and the public site are unaffected.
  */
-export default async function RetailLayout({
-  children,
-}: LayoutProps<"/retail">) {
-  const { user } = await requireRetailUser();
-
+export default function RetailLayout({ children }: LayoutProps<"/retail">) {
   return (
-    <div className="min-h-svh bg-mist-50">
-      <header className="bg-navy-900 text-white">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-4 py-4">
-          <Link href="/retail" className="font-semibold">
-            Retail shop
-          </Link>
-          <div className="flex items-center gap-4 text-sm">
-            <span className="text-silver-400 hidden truncate sm:block">
-              {user.email}
-            </span>
-            <form action={signOut}>
-              <button
-                type="submit"
-                className="hover:text-accent-300 font-medium"
-              >
-                Sign out
-              </button>
-            </form>
-          </div>
-        </div>
-      </header>
-      <main className="px-4 py-8">{children}</main>
+    <div className={`retail-root ${figtree.variable} ${bricolage.variable} ${jetbrains.variable} min-h-dvh`}>
+      {children}
+      <Toaster position="top-center" theme="light" richColors closeButton />
     </div>
   );
 }

@@ -1,18 +1,20 @@
 import Link from "next/link";
 
-export default function RetailNotFound() {
+import { LensMark } from "@/retail/components/shared/LensMark";
+import { buttonVariants } from "@/retail/components/ui/button";
+import { cn } from "@/retail/lib/utils";
+
+export default function NotFound() {
   return (
-    <div className="mx-auto max-w-md py-16 text-center">
-      <h1 className="text-2xl font-bold tracking-tight">Not found</h1>
-      <p className="text-navy-500 mt-2 text-sm">
-        That retail record does not exist, or it was removed.
-      </p>
-      <Link
-        href="/retail"
-        className="text-accent-600 mt-6 inline-block font-medium"
-      >
-        Back to the retail dashboard
-      </Link>
-    </div>
+    <main className="grid min-h-[70dvh] place-items-center p-6">
+      <div className="text-center">
+        <LensMark className="mx-auto mb-5 h-10 w-20" />
+        <h1 className="text-3xl font-bold">Out of focus</h1>
+        <p className="mt-2 text-retail-muted-foreground">This order, customer or page does not exist.</p>
+        <Link href="/retail" className={cn(buttonVariants({ size: "lg" }), "mt-6 rounded-retail-xl")}>
+          Back to today
+        </Link>
+      </div>
+    </main>
   );
 }
