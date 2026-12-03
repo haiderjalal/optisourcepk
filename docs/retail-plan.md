@@ -70,7 +70,19 @@ Not yet checked: a real Supabase project. Use PostgreSQL 15 or newer, and add `r
 - **`main` is behind.** It lacks migrations `0039` to `0052`. Any release needs the branch tip.
 - **`src/types/database.ts` is stale.** It describes `0001` only.
 
-## 6. What was and was not done
+## 6. The /retail dashboard (built, read-only)
+
+Scope, as set by the owner: `/shop` is the wholesale back office (RX orders, invoices). `/retail` holds only the retail shop dashboard and its detail pages.
+
+- **Pages:** `/retail` (Today: sales, cash, owed, running low; recent orders; customers owing), `/retail/orders/[id]` (order, lines, totals), `/retail/customers/[id]` (balance and statement).
+- **Data:** reads the `retail` schema through `src/lib/supabase/retail.ts`. The shared cookie and fetch options are in `src/lib/supabase/server.ts` (`getSupabaseServerOptions`).
+- **Access:** same owner login. `src/proxy.ts` gates `/retail`, and `src/server/retail/dal.ts` re-checks the session. Login returns to `/retail` when asked.
+- **Types:** `src/types/retail-database.ts`, hand-written for the tables and views these pages use. Regenerate once the schema is live.
+- **Not built:** creating or editing retail orders, payments or customers; stock lists; product pages. Those are later steps.
+- **Checks run:** typecheck, ESLint and Prettier on the new files, and a production build. The gate was checked on the built server: signed-out requests to `/retail` redirect to `/shop/login?next=/retail`.
+- **Not checked:** the pages against a live project. The `retail` schema has not been run or exposed, so the dashboard would fail to load data until it is.
+
+## 7. What was and was not done
 
 - **Done:** worktree and branch `feature/retail-schema`; the retail script; the scratch verification; this plan.
 - **Not done:** no run against any Supabase project; no migration applied; no `/retail` route; no OpticShop code merged; nothing pushed; `main` and `chore/hide-rx-monthly-sales` untouched.

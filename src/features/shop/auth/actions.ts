@@ -78,8 +78,14 @@ export async function signIn(
   logger.info("Shop login succeeded");
 
   const next = formData.get("next");
-  const target =
-    typeof next === "string" && next.startsWith("/shop") ? next : "/shop";
+  // Only in-app paths: the login form may send the user back to either section.
+  const isInternalPath =
+    typeof next === "string" &&
+    (next === "/shop" ||
+      next.startsWith("/shop/") ||
+      next === "/retail" ||
+      next.startsWith("/retail/"));
+  const target = isInternalPath ? next : "/shop";
 
   redirect(target);
 }

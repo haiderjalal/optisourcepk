@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { SESSION_COOKIE_OPTIONS } from "@/lib/supabase/cookies";
 
 /**
- * Gate for the back-office.
+ * Gate for the back-office (`/shop`) and the retail shop (`/retail`).
  *
  * In Next 16 this file is `proxy.ts`, not `middleware.ts` — the middleware
  * convention is deprecated and renamed. It runs on the Node.js runtime, and
@@ -81,5 +81,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/shop", "/shop/:path*"],
+  matcher: ["/shop", "/shop/:path*", "/retail", "/retail/:path*"],
 };
