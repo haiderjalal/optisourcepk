@@ -82,7 +82,17 @@ Scope, as set by the owner: `/shop` is the wholesale back office (RX orders, inv
 - **Checks run:** typecheck, ESLint and Prettier on the new files, and a production build. The gate was checked on the built server: signed-out requests to `/retail` redirect to `/shop/login?next=/retail`.
 - **Not checked:** the pages against a live project. The `retail` schema has not been run or exposed, so the dashboard would fail to load data until it is.
 
-## 7. What was and was not done
+## 7. Schema move: OpticShop database into the retail schema
+
+Decision (owner): move OpticShop into this project, not keep its own Supabase project.
+
+- supabase/retail/0001_init.sql and 0002_security_hardening.sql are OpticShop's two migrations with every public.* reference moved to retail. They replace the earlier wholesale-copy script, which was removed.
+- Checked by replaying both files into a scratch Postgres with auth and storage stubs: they run cleanly, create 11 retail tables, 14 policies and 15 functions, create no public objects, and anon has no table access.
+- Not checked: pg_trgm indexes (the scratch Postgres lacks the extension), real Supabase grants, and the storage bucket against the live project.
+- Data is not moved. Its Supabase project (fryttjnqfqvtpkqxqsqm) is not connected to this account. The owner needs to export the data.
+- The /retail pages built in section 6 read the old wholesale-copy tables, so they break against this schema. They are replaced when the OpticShop app code is merged.
+
+## 8. What was and was not done
 
 - **Done:** worktree and branch `feature/retail-schema`; the retail script; the scratch verification; this plan.
 - **Not done:** no run against any Supabase project; no migration applied; no `/retail` route; no OpticShop code merged; nothing pushed; `main` and `chore/hide-rx-monthly-sales` untouched.
