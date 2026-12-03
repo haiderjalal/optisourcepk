@@ -60,7 +60,7 @@ Not yet checked: a real Supabase project. Use PostgreSQL 15 or newer, and add `r
    - Any user added to the project's auth later also gets access to both schemas, because the policies are `using (true)`. Adding staff logins needs the policies tightened first.
    - Moving to separate logins later means changing the retail policies (for example to OpticShop's `is_staff` model), so it stays possible.
 3. **Decided: keep the OpticShop code apart.** It stays in its own repo (`D:\Projects\opticshop`) with its own deployment. Shared pieces such as logging, rate limiting and PDFs can be extracted later, if needed.
-   - Still open: the nested `opticshop` folder inside `optisourcepk` is an untracked clone. Remove, move, or ignore it? Your call.
+   - The nested `opticshop` folder inside `optisourcepk` is an untracked clone. The owner chose to leave it in place. Take care not to `git add` it from `optisourcepk`.
 4. **Scope of the retail copy.** The script is a full copy, including RX, daily stock, returns and trash. Keep all of it, or trim it to the core? Trimming after the fact needs a new migration.
 
 ## 5. Findings for the wholesale app (not changed)
