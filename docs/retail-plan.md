@@ -1,0 +1,73 @@
+# Retail optical shop: plan and open decisions
+
+Status: the retail schema script is written and checked in a scratch database. Nothing has been run against a Supabase project. No `/retail` route has been built, and no code from the OpticShop website has been merged.
+
+Branch: `feature/retail-schema`, worktree `D:\Projects\optisourcepk-retail-schema`, based on `chore/hide-rx-monthly-sales` at `10157e4`. Based on that branch, not `main`: `main` has migrations 0001–0038 only, and the schema in use runs to 0052.
+
+## 1. Current `/shop` architecture
+
+- **Routes:** `src/app/shop/(app)/…` (about 50 pages), with `src/app/shop/layout.tsx` and a login page at `src/app/shop/login`.
+- **Access gate:** `src/proxy.ts` covers `/shop` and `/shop/:path*` only, and redirects to `/shop/login` without a Supabase session. `/retail` would need its own matcher or a shared check.
+- **Feature code:** `src/features/shop/<area>` holds UI, server actions, PDF documents and label printing. Areas include orders, rx, stock, products, purchases, customers, suppliers, ledger, expenses, returns, reports and trash.
+- **Services:** `src/services/shop/*.service.ts` (about 18 files). There are about 120 `.from(` table queries in services alone, and 24 `.rpc(` calls across services and features.
+- **Supabase client:** `src/lib/supabase/server.ts` and `browser.ts`. Neither sets a schema, so every query goes to `public`.
+- **Database:** one migration chain, `supabase/migrations/0001` to `0052`. It defines 17 tables, 8 views, 35 functions, 25 RLS policies, and 5 enums with 3 sequences.
+- **Business rules live in SQL:** invoices are atomic RPCs (`issue_invoice`, `void_invoice`, `adjust_stock`, `record_purchase`, and others). Triggers freeze issued invoices. The ledger is append-only, and invoice numbers come from a gapless counter.
+- **Access model:** every policy is `to authenticated using (true)`, so any logged-in user sees everything. This is designed for a single owner login.
+- **Types:** `src/types/database.ts` is hand-written from `0001` only and is stale. Its own header says so.
+
+## 2. What the retail copy needs
+
+**Done (schema only):** `supabase/retail/0001_retail_schema.sql`. It creates schema `retail` with the same 17 tables, 8 views, 35 functions, 58 indexes, 144 constraints, 15 triggers, 25 policies, enums and sequences. It seeds only the invoice counter. It does not touch `public`.
+
+How it was produced: the 52 migrations were replayed into an in-memory PostgreSQL (PGlite, PostgreSQL 17). The resulting `public` schema was renamed to `retail` and read back from the catalog. Nothing was copied by hand.
+
+How it was checked:
+- Runs cleanly in an empty database as one transaction.
+- Object counts match the replayed source.
+- Nothing is created in `public`.
+- A smoke test passes: an invoice is numbered and posted to the ledger, edits to issued invoices are refused by the freeze triggers, and voiding nets the ledger to zero.
+
+Not yet checked: a real Supabase project. Use PostgreSQL 15 or newer, and add `retail` to the exposed schemas before the app can use it.
+
+**Deliberate differences from the wholesale grants:**
+- `anon` gets nothing on retail objects.
+- `TRUNCATE`, `REFERENCES`, `TRIGGER` and `MAINTAIN` are not granted. `TRUNCATE` skips RLS.
+
+**Still to do for `/retail` (needs your approval first):**
+- A schema-aware Supabase client, `db: { schema: 'retail' }`, and shared feature code rather than a copy of 50 pages. CLAUDE.md asks for reuse.
+- A route gate for `/retail` in `src/proxy.ts`.
+- Retail-specific settings: shop name, invoice text and company details. `src/features/shop/pdf/company.ts` hard-codes the wholesale business.
+- Any new environment variables, which need approval under CLAUDE.md.
+- Tests for the schema. The smoke test currently lives in a scratch folder, not in the repo.
+
+## 3. The OpticShop website
+
+- **Location:** `D:\Projects\opticshop`. It is its own git repository, `origin` is `https://github.com/haiderjalal/opticshop.git`, and its latest commit is `4189049`. It has an uncommitted change to `.env.example`, which I left alone.
+- **What it is:** a separate Next.js 16 app, "counter software for optical shops". It is built to be resold, with one Supabase project per shop and branding set in a `settings` table.
+- **Its schema** (two migrations): `settings`, `staff`, `customers`, `items`, `orders`, `order_items`, `payments`, `expenses` and `rate_limits`. It is a different model from `/shop`: no lens-power grid, no ledger, and staff-only RLS.
+- **Nested copy:** `D:\Projects\optisourcepk\opticshop` is an untracked clone of the same repository. It has its own `.git`, and this repo's `git status` shows it as `??`. A `git add -A` in `optisourcepk` could pick it up as an embedded repository. I did not touch it.
+
+## 4. Open decisions for you
+
+1. **Separate Supabase project, or a `retail` schema in this project?**
+   - *Separate project (recommended).* OpticShop is built for one project per shop. Retail data and its logins stay apart from wholesale, and the wholesale `using (true)` policies cannot expose retail data. The cost is a second project and a second set of keys.
+   - *Same project, `retail` schema.* One bill and one login, but every authenticated user of the project can read and write retail data, and exposing the schema is a project-wide setting.
+2. **Does retail need its own login?** The current policies let any authenticated user in a project see everything. If retail is separate, the question is whether it uses the same owner account, its own accounts, or OpticShop's staff model (`is_staff`, `claim_owner`).
+3. **Merge the OpticShop code into this repo, or keep it apart?**
+   - *Keep apart (recommended for now).* It is a separate product with its own repo and deployment. Merging means maintaining two copies of the same business in one codebase. Shared pieces such as logging, rate limiting and PDFs can be extracted later.
+   - *Merge.* Possible, but it is a large change, and CLAUDE.md requires approval for that.
+   - Separately: should the nested `opticshop` folder inside `optisourcepk` be removed, moved, or ignored? Your call.
+4. **Scope of the retail copy.** The script is a full copy, including RX, daily stock, returns and trash. Keep all of it, or trim it to the core? Trimming after the fact needs a new migration.
+
+## 5. Findings for the wholesale app (not changed)
+
+- **`TRUNCATE` on append-only tables, probably.** No migration revokes `TRUNCATE`. On a stock Supabase project the default grants give `authenticated` every table privilege, and `TRUNCATE` ignores RLS. A logged-in user could therefore empty `ledger_entries` or `stock_movements`. Check on the live project with `select has_table_privilege('authenticated', 'public.ledger_entries', 'TRUNCATE');`. I have not verified this against the live database.
+- **Sequence access for `anon`, probably.** The migrations revoke `anon` from tables and functions but not from sequences. Check with `select has_sequence_privilege('anon', 'public.order_no_seq', 'nextval');`.
+- **`main` is behind.** It lacks migrations `0039` to `0052`. Any release needs the branch tip.
+- **`src/types/database.ts` is stale.** It describes `0001` only.
+
+## 6. What was and was not done
+
+- **Done:** worktree and branch `feature/retail-schema`; the retail script; the scratch verification; this plan.
+- **Not done:** no run against any Supabase project; no migration applied; no `/retail` route; no OpticShop code merged; nothing pushed; `main` and `chore/hide-rx-monthly-sales` untouched.
