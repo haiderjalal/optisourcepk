@@ -55,7 +55,10 @@ Not yet checked: a real Supabase project. Use PostgreSQL 15 or newer, and add `r
    - Exposing `retail` in the Data API is a project-wide setting, and so is the auth user pool.
    - The script can run on the existing project as-is: it creates only the `retail` schema and changes nothing in `public`. It must still be run by you, in the SQL editor, once.
    - The separate-project option (recommended earlier, for isolation) remains available if the data needs stronger separation later.
-2. **Does retail need its own login?** The current policies let any authenticated user in a project see everything. If retail is separate, the question is whether it uses the same owner account, its own accounts, or OpticShop's staff model (`is_staff`, `claim_owner`).
+2. **Decided: retail uses the same login as wholesale.** Consequences to accept or change:
+   - Whoever signs in as the owner sees and edits both wholesale and retail. There is no separate retail account.
+   - Any user added to the project's auth later also gets access to both schemas, because the policies are `using (true)`. Adding staff logins needs the policies tightened first.
+   - Moving to separate logins later means changing the retail policies (for example to OpticShop's `is_staff` model), so it stays possible.
 3. **Merge the OpticShop code into this repo, or keep it apart?**
    - *Keep apart (recommended for now).* It is a separate product with its own repo and deployment. Merging means maintaining two copies of the same business in one codebase. Shared pieces such as logging, rate limiting and PDFs can be extracted later.
    - *Merge.* Possible, but it is a large change, and CLAUDE.md requires approval for that.
