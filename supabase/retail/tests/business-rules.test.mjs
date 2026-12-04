@@ -177,7 +177,7 @@ assert.equal(inv.order.share_token, undefined, "token itself is not echoed");
 const [{ inv: none }] = await as(null, "select public.invoice_by_token(gen_random_uuid()) as inv");
 assert.equal(none, null);
 const [{ b }] = await as(null, "select public.shop_branding() as b");
-assert.equal(b.shop_name, "My Optics");
+assert.equal(b.shop_name, "OptiSource PK");
 await rejects(as(null, "select public.create_order('{}'::jsonb)"), /permission denied/);
 console.log("✔ anon can read one invoice by token and the shop name, nothing else");
 

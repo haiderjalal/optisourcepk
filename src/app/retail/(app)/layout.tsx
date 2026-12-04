@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
 import { AppShell } from "@/retail/components/layout/AppShell";
-import { LensMark } from "@/retail/components/shared/LensMark";
+import { OptiSourceMark } from "@/retail/components/shared/OptiSourceMark";
 import { Button } from "@/retail/components/ui/button";
 import { signOut } from "@/retail/features/auth/actions";
 import { getSettings } from "@/retail/features/settings/queries";
@@ -16,7 +16,7 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
     return (
       <main className="grid min-h-dvh place-items-center p-6">
         <div className="card-surface max-w-sm p-8 text-center">
-          <LensMark animated className="mx-auto mb-4 h-10 w-20" />
+          <OptiSourceMark className="mx-auto mb-4 h-10 w-20" />
           <h1 className="text-2xl font-bold">Waiting for access</h1>
           <p className="mt-2 text-sm text-retail-muted-foreground">
             Your account is created, but the shop owner has not given it access yet. Ask them to add you, then sign in
