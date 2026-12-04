@@ -1,3 +1,4 @@
+<!-- Note (2026-12-04): the retail schema and /retail merge are on this branch; nothing is deployed to main yet. -->
 # Retail optical shop: plan and open decisions
 
 Status: the retail schema script is written and checked in a scratch database. Nothing has been run against a Supabase project. No `/retail` route has been built, and no code from the OpticShop website has been merged.
