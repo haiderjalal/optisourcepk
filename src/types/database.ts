@@ -237,6 +237,28 @@ type PurchaseInvoiceTotalsRow = {
   line_count: number;
   total_qty: number;
   total_amount: number;
+  /** The part of this bill settled by payments to the supplier, oldest bill first. */
+  paid_amount: number;
+};
+
+/** A supplier's account as one bill: everything bought, paid, and still owed. */
+type SupplierBalanceRow = {
+  supplier_id: string;
+  supplier_name: string;
+  total_bought: number;
+  total_paid: number;
+  owed: number;
+};
+
+type SupplierPaymentRow = {
+  id: string;
+  supplier_id: string;
+  amount: number;
+  payment_date: string;
+  payment_method: PaymentMethod;
+  reference: string | null;
+  memo: string | null;
+  created_at: string;
 };
 
 type OrderRow = {
@@ -553,6 +575,7 @@ export interface Database {
       sales_return_lines: Table<SalesReturnLineRow>;
       purchase_invoices: Table<PurchaseInvoiceRow>;
       purchase_invoice_lines: Table<PurchaseInvoiceLineRow>;
+      supplier_payments: Table<SupplierPaymentRow>;
       trash: Table<TrashRow>;
     };
     Views: {
@@ -560,6 +583,7 @@ export interface Database {
       customer_balances: View<CustomerBalanceRow>;
       low_stock: View<LowStockRow>;
       purchase_invoice_totals: View<PurchaseInvoiceTotalsRow>;
+      supplier_balances: View<SupplierBalanceRow>;
       rx_monthly: View<RxMonthlyRow>;
       sales_by_channel_monthly: View<SalesChannelMonthlyRow>;
       sales_returns_monthly: View<SalesReturnsMonthlyRow>;
@@ -737,6 +761,17 @@ export interface Database {
         };
         Returns: string;
       };
+      record_supplier_payment: {
+        Args: {
+          p_supplier_id: string;
+          p_amount: number;
+          p_payment_date: string | null;
+          p_method: PaymentMethod;
+          p_reference: string | null;
+          p_memo: string | null;
+        };
+        Returns: string;
+      };
       update_purchase: {
         Args: {
           p_purchase_id: string;
@@ -781,6 +816,8 @@ export type SalesReturnLine = SalesReturnLineRow;
 export type PurchaseInvoice = PurchaseInvoiceRow;
 export type PurchaseInvoiceLine = PurchaseInvoiceLineRow;
 export type PurchaseInvoiceSummary = PurchaseInvoiceTotalsRow;
+export type SupplierBalance = SupplierBalanceRow;
+export type SupplierPayment = SupplierPaymentRow;
 export type RxMonth = RxMonthlyRow;
 export type TrashItem = TrashRow;
 export type BusinessTotals = BusinessTotalsRow;
