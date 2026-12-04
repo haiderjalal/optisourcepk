@@ -3,7 +3,7 @@
 import { useEffect } from "react";
 import { RotateCcwIcon } from "lucide-react";
 
-import { LensMark } from "@/retail/components/shared/LensMark";
+import { OptiSourceMark } from "@/retail/components/shared/OptiSourceMark";
 import { Button } from "@/retail/components/ui/button";
 
 export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
@@ -14,7 +14,7 @@ export default function AppError({ error, reset }: { error: Error & { digest?: s
 
   return (
     <div className="card-surface mx-auto mt-10 max-w-md p-8 text-center">
-      <LensMark className="mx-auto mb-4 h-8 w-16" />
+      <OptiSourceMark className="mx-auto mb-4 h-8 w-16" />
       <h1 className="text-2xl font-bold">This page did not load</h1>
       <p className="mt-2 text-sm text-retail-muted-foreground">
         Check the internet connection and try again. Nothing you saved has been lost.

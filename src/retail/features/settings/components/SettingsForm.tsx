@@ -5,7 +5,7 @@ import Image from "next/image";
 import { Loader2Icon, SaveIcon } from "lucide-react";
 import { toast } from "sonner";
 
-import { LensMark } from "@/retail/components/shared/LensMark";
+import { OptiSourceMark } from "@/retail/components/shared/OptiSourceMark";
 import { Button } from "@/retail/components/ui/button";
 import { Input } from "@/retail/components/ui/input";
 import { Label } from "@/retail/components/ui/label";
@@ -75,7 +75,7 @@ export function SettingsForm({ settings, readOnly = false }: { settings: ShopSet
               {preview || settings.logo_url ? (
                 <Image src={preview ?? settings.logo_url ?? ""} alt="Shop logo" width={80} height={80} unoptimized={!!preview} className="size-full object-contain p-1.5" />
               ) : (
-                <LensMark className="h-8 w-16" />
+                <OptiSourceMark className="h-8 w-16" />
               )}
             </div>
             <div className="min-w-0 flex-1 space-y-2">

@@ -3,7 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { LogOutIcon, PlusIcon, SettingsIcon } from "lucide-react";
 
-import { LensMark } from "@/retail/components/shared/LensMark";
+import { OptiSourceMark } from "@/retail/components/shared/OptiSourceMark";
 import { MobileNav, SidebarNav } from "@/retail/components/layout/NavLinks";
 import { SearchCommand } from "@/retail/components/layout/SearchCommand";
 import { buttonVariants } from "@/retail/components/ui/button";
@@ -24,7 +24,7 @@ function ShopBrand({ settings, compact = false }: { settings: ShopSettings; comp
           className="size-9 shrink-0 rounded-retail-lg border bg-white object-contain p-0.5"
         />
       ) : (
-        <LensMark className="h-6 w-12 shrink-0" />
+        <OptiSourceMark className="h-6 w-12 shrink-0" />
       )}
       {!compact && <span className="truncate font-retail-heading text-[1.05rem] leading-tight font-bold">{settings.shop_name}</span>}
     </Link>

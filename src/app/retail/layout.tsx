@@ -10,7 +10,7 @@ const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: [
 const jetbrains = JetBrains_Mono({ variable: "--font-jetbrains", subsets: ["latin"] });
 
 export const metadata: Metadata = {
-  title: { default: "Retail", template: "%s · Retail" },
+  title: { default: "OptiSource PK Retail", template: "%s · OptiSource PK Retail" },
   // Internal business app: keep every page out of search engines.
   robots: { index: false, follow: false },
 };

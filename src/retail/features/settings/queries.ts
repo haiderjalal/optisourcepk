@@ -11,7 +11,7 @@ const COLUMNS =
   "shop_name, tagline, phone, email, address, logo_url, brand_color, currency, country_code, timezone, delivery_days, invoice_note";
 
 export const DEFAULT_SETTINGS: ShopSettings = {
-  shop_name: "My Optics",
+  shop_name: "OptiSource PK",
   tagline: null,
   phone: null,
   email: null,
