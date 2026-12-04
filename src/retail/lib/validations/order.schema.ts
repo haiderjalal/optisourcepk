@@ -1,7 +1,14 @@
 import { z } from "zod";
 
 import { digitsOnly } from "../format.ts";
-import { PAYMENT_METHOD_VALUES, isoDate, money, optionalIsoDate, text, requiredText } from "./common.ts";
+import {
+  PAYMENT_METHOD_VALUES,
+  isoDate,
+  money,
+  optionalIsoDate,
+  text,
+  requiredText,
+} from "./common.ts";
 
 // ─── Prescription ───────────────────────────────────────────────────────────
 
@@ -13,7 +20,12 @@ const rxNumber = (label: string, min: number, max: number, integer = false) =>
     .refine((v) => {
       if (v === "") return true;
       const n = Number(v.replace("−", "-"));
-      return Number.isFinite(n) && n >= min && n <= max && (!integer || Number.isInteger(n));
+      return (
+        Number.isFinite(n) &&
+        n >= min &&
+        n <= max &&
+        (!integer || Number.isInteger(n))
+      );
     }, `${label}: ${min} to ${max}`)
     .transform((v) => (v === "" ? null : Number(v.replace("−", "-"))));
 
@@ -30,11 +42,23 @@ const rxEye = z
   .superRefine((eye, ctx) => {
     // A cylinder power is meaningless without the axis it sits on.
     if (eye.cyl && eye.axis === null) {
-      ctx.addIssue({ code: "custom", path: ["axis"], message: "Axis needed with CYL" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["axis"],
+        message: "Axis needed with CYL",
+      });
     }
   });
 
-export const RX_FIELDS = ["sph", "cyl", "axis", "add", "prism", "pd", "hd"] as const;
+export const RX_FIELDS = [
+  "sph",
+  "cyl",
+  "axis",
+  "add",
+  "prism",
+  "pd",
+  "hd",
+] as const;
 export type RxField = (typeof RX_FIELDS)[number];
 
 // ─── Line items ─────────────────────────────────────────────────────────────
@@ -46,13 +70,21 @@ const orderLine = z
     qty: z
       .string()
       .trim()
-      .refine((v) => /^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) <= 100, "1–100")
+      .refine(
+        (v) => /^\d{1,3}$/.test(v) && Number(v) >= 1 && Number(v) <= 100,
+        "1–100",
+      )
       .transform(Number),
     price: money,
+    cost: money,
   })
   .superRefine((line, ctx) => {
     if (!line.description && (line.price > 0 || line.item_id)) {
-      ctx.addIssue({ code: "custom", path: ["description"], message: "Describe this item" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["description"],
+        message: "Describe this item",
+      });
     }
   });
 
@@ -88,14 +120,26 @@ export const orderSchema = z
   })
   .superRefine((order, ctx) => {
     if (order.delivery_date && order.delivery_date < order.order_date) {
-      ctx.addIssue({ code: "custom", path: ["delivery_date"], message: "Before the order date" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["delivery_date"],
+        message: "Before the order date",
+      });
     }
     if (order.items.length === 0) return;
     const subtotal = orderSubtotal(order.items);
     if (order.discount > subtotal) {
-      ctx.addIssue({ code: "custom", path: ["discount"], message: "More than the subtotal" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["discount"],
+        message: "More than the subtotal",
+      });
     } else if (order.advance > subtotal - order.discount) {
-      ctx.addIssue({ code: "custom", path: ["advance"], message: "More than the total" });
+      ctx.addIssue({
+        code: "custom",
+        path: ["advance"],
+        message: "More than the total",
+      });
     }
   });
 
@@ -103,11 +147,15 @@ export type OrderFormValues = z.input<typeof orderSchema>;
 export type OrderInput = z.output<typeof orderSchema>;
 
 export function orderSubtotal(lines: { qty: number; price: number }[]): number {
-  return Math.round(lines.reduce((sum, l) => sum + l.qty * l.price, 0) * 100) / 100;
+  return (
+    Math.round(lines.reduce((sum, l) => sum + l.qty * l.price, 0) * 100) / 100
+  );
 }
 
 /** Shape expected by the `create_order` database function. */
-export function toCreateOrderPayload(order: OrderInput): Record<string, unknown> {
+export function toCreateOrderPayload(
+  order: OrderInput,
+): Record<string, unknown> {
   return {
     ...order,
     rx: order.rx_source === "none" ? null : order.rx,

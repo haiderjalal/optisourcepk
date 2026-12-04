@@ -1,6 +1,11 @@
 "use client";
 
-import { useFieldArray, useFormState, useWatch, type UseFormReturn } from "react-hook-form";
+import {
+  useFieldArray,
+  useFormState,
+  useWatch,
+  type UseFormReturn,
+} from "react-hook-form";
 import { PackageCheckIcon, PlusIcon, Trash2Icon, XIcon } from "lucide-react";
 
 import { Segmented } from "@/retail/components/shared/Segmented";
@@ -12,13 +17,25 @@ import { ITEM_CATEGORIES } from "@/retail/constants/app";
 import { findStockItems } from "@/retail/features/orders/actions";
 import { formatMoney } from "@/retail/lib/format";
 import { cn } from "@/retail/lib/utils";
-import type { OrderFormValues, OrderInput } from "@/retail/lib/validations/order.schema";
+import type {
+  OrderFormValues,
+  OrderInput,
+} from "@/retail/lib/validations/order.schema";
 
 import type { InventoryItem, LensSource } from "@/retail/types/domain";
 
-export const EMPTY_LINE = { item_id: "", description: "", qty: "1", price: "" };
+export const EMPTY_LINE = {
+  item_id: "",
+  description: "",
+  qty: "1",
+  price: "",
+  cost: "",
+};
 
-const PLACEHOLDERS = ["Frame — search stock or type", "Lenses — search stock or type"];
+const PLACEHOLDERS = [
+  "Frame — search stock or type",
+  "Lenses — search stock or type",
+];
 
 const LENS_SOURCES: { value: LensSource; label: string }[] = [
   { value: "stock", label: "Lenses in stock" },
@@ -29,7 +46,13 @@ function describe(item: InventoryItem): string {
   return [item.brand, item.name, item.details].filter(Boolean).join(" ");
 }
 
-export function ItemLines({ form, currency }: { form: UseFormReturn<OrderFormValues, unknown, OrderInput>; currency: string }) {
+export function ItemLines({
+  form,
+  currency,
+}: {
+  form: UseFormReturn<OrderFormValues, unknown, OrderInput>;
+  currency: string;
+}) {
   const { control, register, setValue } = form;
   const formState = useFormState({ control });
   const { fields, append, remove } = useFieldArray({ control, name: "items" });
@@ -39,8 +62,11 @@ export function ItemLines({ form, currency }: { form: UseFormReturn<OrderFormVal
 
   const pickStock = (index: number, item: InventoryItem) => {
     setValue(`items.${index}.item_id`, item.id);
-    setValue(`items.${index}.description`, describe(item), { shouldValidate: formState.isSubmitted });
+    setValue(`items.${index}.description`, describe(item), {
+      shouldValidate: formState.isSubmitted,
+    });
     setValue(`items.${index}.price`, String(item.price));
+    setValue(`items.${index}.cost`, String(item.cost));
   };
 
   return (
@@ -49,14 +75,17 @@ export function ItemLines({ form, currency }: { form: UseFormReturn<OrderFormVal
         <h2 id="items-title" className="text-lg font-semibold">
           Frame &amp; lenses
         </h2>
-        <span className="hidden text-xs text-retail-muted-foreground sm:block">Picking from stock reduces stock automatically</span>
+        <span className="text-retail-muted-foreground hidden text-xs sm:block">
+          Picking from stock reduces stock automatically
+        </span>
       </div>
 
       <div className="space-y-3">
-        <div className="hidden grid-cols-[1fr_4.5rem_8rem_2.5rem] gap-2 px-1 text-xs font-medium text-retail-muted-foreground sm:grid">
+        <div className="text-retail-muted-foreground hidden grid-cols-[1fr_4.5rem_7.5rem_7.5rem_2.5rem] gap-2 px-1 text-xs font-medium sm:grid">
           <span>Item</span>
           <span>Qty</span>
-          <span>Price</span>
+          <span>Purchase price</span>
+          <span>Sale price</span>
           <span />
         </div>
 
@@ -67,12 +96,14 @@ export function ItemLines({ form, currency }: { form: UseFormReturn<OrderFormVal
           return (
             <div
               key={field.id}
-              className="relative grid grid-cols-[1fr_4.5rem_2.5rem] gap-2 animate-in fade-in-0 slide-in-from-top-1 focus-within:z-20 sm:grid-cols-[1fr_4.5rem_8rem_2.5rem]"
+              className="animate-in fade-in-0 slide-in-from-top-1 relative grid grid-cols-[1fr_4.5rem_2.5rem] gap-2 focus-within:z-20 sm:grid-cols-[1fr_4.5rem_7.5rem_7.5rem_2.5rem]"
             >
               <div className="col-span-3 sm:col-span-1">
                 <SuggestInput<InventoryItem>
                   aria-label={`Item ${index + 1}`}
-                  placeholder={PLACEHOLDERS[index] ?? "Another item — search stock or type"}
+                  placeholder={
+                    PLACEHOLDERS[index] ?? "Another item — search stock or type"
+                  }
                   aria-invalid={!!lineError?.description || undefined}
                   {...register(`items.${index}.description`)}
                   fetchSuggestions={findStockItems}
@@ -82,31 +113,48 @@ export function ItemLines({ form, currency }: { form: UseFormReturn<OrderFormVal
                     <div className="flex items-center justify-between gap-3">
                       <div className="min-w-0">
                         <p className="truncate font-medium">{describe(item)}</p>
-                        <p className="text-xs text-retail-muted-foreground">{ITEM_CATEGORIES[item.category]}</p>
+                        <p className="text-retail-muted-foreground text-xs">
+                          {ITEM_CATEGORIES[item.category]}
+                        </p>
                       </div>
                       <div className="shrink-0 text-right">
-                        <p className="font-medium">{formatMoney(item.price, currency)}</p>
-                        <p className={cn("text-xs", item.qty > 0 ? "text-retail-success" : "text-retail-destructive")}>
-                          {item.qty > 0 ? `${item.qty} in stock` : "Out of stock"}
+                        <p className="font-medium">
+                          {formatMoney(item.price, currency)}
+                        </p>
+                        <p
+                          className={cn(
+                            "text-xs",
+                            item.qty > 0
+                              ? "text-retail-success"
+                              : "text-retail-destructive",
+                          )}
+                        >
+                          {item.qty > 0
+                            ? `${item.qty} in stock`
+                            : "Out of stock"}
                         </p>
                       </div>
                     </div>
                   )}
                 />
                 {fromStock && (
-                  <span className="mt-1.5 inline-flex items-center gap-1 rounded-full bg-retail-success/10 py-0.5 pr-1 pl-2 text-xs font-medium text-retail-success">
+                  <span className="bg-retail-success/10 text-retail-success mt-1.5 inline-flex items-center gap-1 rounded-full py-0.5 pr-1 pl-2 text-xs font-medium">
                     <PackageCheckIcon className="size-3.5" /> From stock
                     <button
                       type="button"
                       aria-label="Not from stock"
                       onClick={() => setValue(`items.${index}.item_id`, "")}
-                      className="grid size-4 place-items-center rounded-full hover:bg-retail-success/20"
+                      className="hover:bg-retail-success/20 grid size-4 place-items-center rounded-full"
                     >
                       <XIcon className="size-3" />
                     </button>
                   </span>
                 )}
-                {lineError?.description && <p className="mt-1 text-sm text-retail-destructive">{lineError.description.message}</p>}
+                {lineError?.description && (
+                  <p className="text-retail-destructive mt-1 text-sm">
+                    {lineError.description.message}
+                  </p>
+                )}
               </div>
               <Input
                 aria-label={`Quantity for item ${index + 1}`}
@@ -115,14 +163,24 @@ export function ItemLines({ form, currency }: { form: UseFormReturn<OrderFormVal
                 aria-invalid={!!lineError?.qty || undefined}
                 {...register(`items.${index}.qty`)}
               />
-              <Input
-                aria-label={`Price for item ${index + 1}`}
-                inputMode="decimal"
-                placeholder="0"
-                className="text-right sm:order-none"
-                aria-invalid={!!lineError?.price || undefined}
-                {...register(`items.${index}.price`)}
-              />
+              <div className="col-span-3 grid grid-cols-2 gap-2 sm:contents">
+                <Input
+                  aria-label={`Purchase price for item ${index + 1}`}
+                  inputMode="decimal"
+                  placeholder="0"
+                  className="text-right"
+                  aria-invalid={!!lineError?.cost || undefined}
+                  {...register(`items.${index}.cost`)}
+                />
+                <Input
+                  aria-label={`Sale price for item ${index + 1}`}
+                  inputMode="decimal"
+                  placeholder="0"
+                  className="text-right"
+                  aria-invalid={!!lineError?.price || undefined}
+                  {...register(`items.${index}.price`)}
+                />
+              </div>
               <Button
                 type="button"
                 variant="ghost"
@@ -138,10 +196,23 @@ export function ItemLines({ form, currency }: { form: UseFormReturn<OrderFormVal
           );
         })}
 
-        {itemErrors?.root?.message && <p className="text-sm text-retail-destructive">{itemErrors.root.message}</p>}
-        {itemErrors?.message && <p className="text-sm text-retail-destructive">{itemErrors.message}</p>}
+        {itemErrors?.root?.message && (
+          <p className="text-retail-destructive text-sm">
+            {itemErrors.root.message}
+          </p>
+        )}
+        {itemErrors?.message && (
+          <p className="text-retail-destructive text-sm">
+            {itemErrors.message}
+          </p>
+        )}
 
-        <Button type="button" variant="ghost" onClick={() => append({ ...EMPTY_LINE })} className="text-retail-muted-foreground">
+        <Button
+          type="button"
+          variant="ghost"
+          onClick={() => append({ ...EMPTY_LINE })}
+          className="text-retail-muted-foreground"
+        >
           <PlusIcon /> Add item
         </Button>
       </div>
@@ -154,9 +225,13 @@ export function ItemLines({ form, currency }: { form: UseFormReturn<OrderFormVal
           options={LENS_SOURCES}
         />
         {lensSource === "lab" && (
-          <div className="space-y-1.5 animate-in fade-in-0 slide-in-from-left-1">
+          <div className="animate-in fade-in-0 slide-in-from-left-1 space-y-1.5">
             <Label htmlFor="lab_name">Lab</Label>
-            <Input id="lab_name" placeholder="Lab or company name" {...register("lab_name")} />
+            <Input
+              id="lab_name"
+              placeholder="Lab or company name"
+              {...register("lab_name")}
+            />
           </div>
         )}
       </div>
