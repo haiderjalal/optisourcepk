@@ -141,6 +141,9 @@ export default async function OrderPage({ params, searchParams }: PageProps<"/re
               </h2>
               <span className="text-sm text-retail-muted-foreground">{RX_SOURCE_LABEL[order.rx_source]}</span>
             </div>
+            <Link href={`/retail/orders/${order.id}/rx`} className="text-accent-600 mb-3 inline-block text-sm font-medium">
+              Edit prescription
+            </Link>
             {order.rx ? <RxView rx={order.rx} /> : <p className="text-sm text-retail-muted-foreground">No prescription on this order.</p>}
             {(order.prescribed_by || order.checked_by) && (
               <dl className="mt-4 flex flex-wrap gap-x-8 gap-y-2 border-t pt-4 text-sm">

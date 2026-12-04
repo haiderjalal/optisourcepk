@@ -12,20 +12,33 @@ import { PAYMENT_METHOD_VALUES } from "@/retail/lib/validations/common";
 import {
   orderSchema,
   paymentSchema,
+  rxUpdateSchema,
   statusSchema,
   toCreateOrderPayload,
   type OrderFormValues,
+  type RxUpdateValues,
 } from "@/retail/lib/validations/order.schema";
 
-import type { ActionResult, InventoryItem, PaymentMethod, Rx, RxSource } from "@/retail/types/domain";
+import type {
+  ActionResult,
+  InventoryItem,
+  PaymentMethod,
+  Rx,
+  RxSource,
+} from "@/retail/types/domain";
 
-export async function createOrder(values: OrderFormValues): Promise<ActionResult> {
+export async function createOrder(
+  values: OrderFormValues,
+): Promise<ActionResult> {
   const parsed = orderSchema.safeParse(values);
   if (!parsed.success) return fromZodError(parsed.error);
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("create_order", { p: toCreateOrderPayload(parsed.data) });
-  if (error) return fromDbError(error, "Unable to save the order. Please try again.");
+  const { data, error } = await supabase.rpc("create_order", {
+    p: toCreateOrderPayload(parsed.data),
+  });
+  if (error)
+    return fromDbError(error, "Unable to save the order. Please try again.");
 
   const { id, order_no } = data as { id: string; order_no: number };
   logger.info("Order created", { order_no });
@@ -33,33 +46,64 @@ export async function createOrder(values: OrderFormValues): Promise<ActionResult
   redirect(`/retail/orders/${id}?new=1`);
 }
 
-export async function setOrderStatus(orderId: string, status: string): Promise<ActionResult> {
+export async function updateOrderRx(
+  values: RxUpdateValues,
+): Promise<ActionResult> {
+  const parsed = rxUpdateSchema.safeParse(values);
+  if (!parsed.success) return fromZodError(parsed.error);
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("update_order_rx", { p: parsed.data });
+  if (error) return fromDbError(error, "Unable to save the prescription.");
+
+  logger.info("Prescription updated", { order_id: parsed.data.order_id });
+  revalidatePath(`/retail/orders/${parsed.data.order_id}`);
+  return { ok: true, message: "Prescription saved." };
+}
+
+export async function setOrderStatus(
+  orderId: string,
+  status: string,
+): Promise<ActionResult> {
   const parsed = statusSchema.safeParse({ order_id: orderId, status });
   if (!parsed.success) return fromZodError(parsed.error);
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("set_order_status", { p_order: orderId, p_status: parsed.data.status });
+  const { error } = await supabase.rpc("set_order_status", {
+    p_order: orderId,
+    p_status: parsed.data.status,
+  });
   if (error) return fromDbError(error, "Unable to update the order.");
 
   revalidatePath("/retail", "layout");
   return { ok: true, message: "Order updated." };
 }
 
-export async function deliverOrder(orderId: string, method: PaymentMethod): Promise<ActionResult<number>> {
+export async function deliverOrder(
+  orderId: string,
+  method: PaymentMethod,
+): Promise<ActionResult<number>> {
   const parsed = z
     .object({ orderId: z.uuid(), method: z.enum(PAYMENT_METHOD_VALUES) })
     .safeParse({ orderId, method });
   if (!parsed.success) return fromZodError(parsed.error);
 
   const supabase = await createClient();
-  const { data, error } = await supabase.rpc("deliver_order", { p_order: orderId, p_method: method });
+  const { data, error } = await supabase.rpc("deliver_order", {
+    p_order: orderId,
+    p_method: method,
+  });
   if (error) return fromDbError(error, "Unable to mark the order delivered.");
 
   revalidatePath("/retail", "layout");
   return { ok: true, message: "Delivered.", data: Number(data) };
 }
 
-export async function addPayment(input: { order_id: string; amount: string; method: string }): Promise<ActionResult> {
+export async function addPayment(input: {
+  order_id: string;
+  amount: string;
+  method: string;
+}): Promise<ActionResult> {
   const parsed = paymentSchema.safeParse(input);
   if (!parsed.success) return fromZodError(parsed.error);
 
@@ -83,7 +127,9 @@ export interface CustomerMatch {
   lastRxSource: RxSource | null;
 }
 
-export async function findCustomersByPhone(phone: string): Promise<CustomerMatch[]> {
+export async function findCustomersByPhone(
+  phone: string,
+): Promise<CustomerMatch[]> {
   const digits = digitsOnly(phone);
   if (digits.length < 4) return [];
 
@@ -102,7 +148,9 @@ export async function findCustomersByPhone(phone: string): Promise<CustomerMatch
     return [];
   }
   return (data ?? []).map((c) => {
-    const last = (c.orders as { order_date: string; rx: Rx | null; rx_source: RxSource }[])[0];
+    const last = (
+      c.orders as { order_date: string; rx: Rx | null; rx_source: RxSource }[]
+    )[0];
     return {
       id: c.id as string,
       name: c.name as string,
@@ -132,5 +180,9 @@ export async function findStockItems(query: string): Promise<InventoryItem[]> {
     logger.error("Stock lookup failed", { code: error.code });
     return [];
   }
-  return (data ?? []).map((i) => ({ ...(i as InventoryItem), price: Number(i.price), cost: Number(i.cost) }));
+  return (data ?? []).map((i) => ({
+    ...(i as InventoryItem),
+    price: Number(i.price),
+    cost: Number(i.cost),
+  }));
 }
