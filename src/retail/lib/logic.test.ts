@@ -17,8 +17,8 @@ function order(overrides: Partial<OrderFormValues> = {}): OrderFormValues {
     prescribed_by: "",
     checked_by: "",
     items: [
-      { item_id: "", description: "Ray-Ban RB2140", qty: "1", price: "8000" },
-      { item_id: "", description: "", qty: "1", price: "" },
+      { item_id: "", description: "Ray-Ban RB2140", qty: "1", price: "8000", cost: "0" },
+      { item_id: "", description: "", qty: "1", price: "", cost: "0" },
     ],
     lens_source: "stock",
     lab_name: "",
@@ -62,8 +62,8 @@ test("business rules are enforced", () => {
   assert.deepEqual(issues(order({ advance: "7600" })), ["advance"]);
   assert.deepEqual(issues(order({ discount: "9000", advance: "0" })), ["discount"]);
   assert.deepEqual(issues(order({ delivery_date: "2026-09-01" })), ["delivery_date"]);
-  assert.deepEqual(issues(order({ items: [{ item_id: "", description: "", qty: "1", price: "" }] })), ["items"]);
-  const priceNoDescription = [{ item_id: "", description: "", qty: "1", price: "500" }];
+  assert.deepEqual(issues(order({ items: [{ item_id: "", description: "", qty: "1", price: "", cost: "0" }] })), ["items"]);
+  const priceNoDescription = [{ item_id: "", description: "", qty: "1", price: "500", cost: "0" }];
   assert.deepEqual(issues(order({ items: priceNoDescription, discount: "0", advance: "0" })), [
     "items.0.description",
   ]);
