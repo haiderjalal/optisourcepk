@@ -176,3 +176,15 @@ export const statusSchema = z.object({
   order_id: z.uuid(),
   status: z.enum(["pending", "at_lab", "ready", "delivered", "cancelled"]),
 });
+
+// ─── Prescription edit ──────────────────────────────────────────────────────
+
+export const rxUpdateSchema = z.object({
+  order_id: z.uuid(),
+  rx_source: z.enum(["own", "tested", "none"]),
+  rx: z.object({ r: rxEye, l: rxEye }),
+  prescribed_by: text(120),
+  checked_by: text(120),
+});
+
+export type RxUpdateValues = z.input<typeof rxUpdateSchema>;
