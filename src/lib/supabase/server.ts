@@ -24,6 +24,44 @@ function fetchWithTimeout(
 }
 
 /**
+ * Connection and session-cookie options shared by every server-side Supabase
+ * client, so the wholesale (`/shop`) and retail (`/retail`) clients differ only
+ * in the schema they target.
+ *
+ * `cookies()` is async in Next 16, which is why this is too.
+ */
+export async function getSupabaseServerOptions() {
+  const cookieStore = await cookies();
+
+  return {
+    global: { fetch: fetchWithTimeout },
+    cookieOptions: SESSION_COOKIE_OPTIONS,
+    cookies: {
+      getAll() {
+        return cookieStore.getAll();
+      },
+      setAll(
+        cookiesToSet: {
+          name: string;
+          value: string;
+          options: Parameters<typeof cookieStore.set>[2];
+        }[],
+      ) {
+        try {
+          for (const { name, value, options } of cookiesToSet) {
+            cookieStore.set(name, value, options);
+          }
+        } catch {
+          // Server Components cannot set cookies. Harmless here: `proxy.ts`
+          // refreshes the session on every /shop and /retail request, so the
+          // tokens are already current by the time a component renders.
+        }
+      },
+    },
+  };
+}
+
+/**
  * Per-request Supabase client for Server Components, Server Actions and Route
  * Handlers.
  *
@@ -33,26 +71,9 @@ function fetchWithTimeout(
 export async function getSupabaseServerClient(): Promise<
   SupabaseClient<Database>
 > {
-  const cookieStore = await cookies();
-
-  return createServerClient<Database>(supabaseUrl(), supabaseAnonKey(), {
-    global: { fetch: fetchWithTimeout },
-    cookieOptions: SESSION_COOKIE_OPTIONS,
-    cookies: {
-      getAll() {
-        return cookieStore.getAll();
-      },
-      setAll(cookiesToSet) {
-        try {
-          for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
-          }
-        } catch {
-          // Server Components cannot set cookies. Harmless here: `proxy.ts`
-          // refreshes the session on every /shop request, so the tokens are
-          // already current by the time a component renders.
-        }
-      },
-    },
-  });
+  return createServerClient<Database>(
+    supabaseUrl(),
+    supabaseAnonKey(),
+    await getSupabaseServerOptions(),
+  );
 }

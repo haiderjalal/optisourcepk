@@ -3,7 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { SESSION_COOKIE_OPTIONS } from "@/lib/supabase/cookies";
 
 /**
- * Gate for the back-office.
+ * Gate for the back-office (`/shop`) and the retail shop (`/retail`).
  *
  * In Next 16 this file is `proxy.ts`, not `middleware.ts` — the middleware
  * convention is deprecated and renamed. It runs on the Node.js runtime, and
@@ -25,6 +25,7 @@ import { SESSION_COOKIE_OPTIONS } from "@/lib/supabase/cookies";
  */
 
 const LOGIN_PATH = "/shop/login";
+const RETAIL_PUBLIC_PREFIX = "/retail/i/";
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });
@@ -66,7 +67,10 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   const { pathname } = request.nextUrl;
 
-  if (!user && pathname !== LOGIN_PATH) {
+  // /retail/i/* is the public WhatsApp invoice link: it must open without a sign-in.
+  const isPublic = pathname.startsWith(RETAIL_PUBLIC_PREFIX);
+
+  if (!user && pathname !== LOGIN_PATH && !isPublic) {
     const target = new URL(LOGIN_PATH, request.url);
     // Come back to where they were headed once they are in.
     if (pathname !== "/shop") target.searchParams.set("next", pathname);
@@ -81,5 +85,5 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 }
 
 export const config = {
-  matcher: ["/shop", "/shop/:path*"],
+  matcher: ["/shop", "/shop/:path*", "/retail", "/retail/:path*"],
 };

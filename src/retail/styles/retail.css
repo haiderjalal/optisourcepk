@@ -1,0 +1,471 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+@import "./shadcn-variants.css";
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --color-retail-background: var(--retail-background);
+  --color-retail-foreground: var(--retail-foreground);
+  --font-retail-sans: var(--font-figtree);
+  --font-retail-heading: var(--font-bricolage);
+  --font-retail-mono: var(--font-jetbrains);
+  --color-retail-ring: var(--retail-ring);
+  --color-retail-input: var(--retail-input);
+  --color-retail-border: var(--retail-border);
+  --color-retail-destructive: var(--retail-destructive);
+  --color-retail-accent-foreground: var(--retail-accent-foreground);
+  --color-retail-accent: var(--retail-accent);
+  --color-retail-muted-foreground: var(--retail-muted-foreground);
+  --color-retail-muted: var(--retail-muted);
+  --color-retail-secondary-foreground: var(--retail-secondary-foreground);
+  --color-retail-secondary: var(--retail-secondary);
+  --color-retail-primary-foreground: var(--retail-primary-foreground);
+  --color-retail-primary: var(--retail-primary);
+  --color-retail-popover-foreground: var(--retail-popover-foreground);
+  --color-retail-popover: var(--retail-popover);
+  --color-retail-card-foreground: var(--retail-card-foreground);
+  --color-retail-card: var(--retail-card);
+  --color-retail-coat-green: var(--retail-coat-green);
+  --color-retail-coat-violet: var(--retail-coat-violet);
+  --color-retail-status-pending: var(--retail-status-pending);
+  --color-retail-status-lab: var(--retail-status-lab);
+  --color-retail-status-ready: var(--retail-status-ready);
+  --color-retail-status-done: var(--retail-status-done);
+  --color-retail-success: var(--retail-success);
+  --radius-retail-sm: calc(var(--retail-radius) * 0.6);
+  --radius-retail-md: calc(var(--retail-radius) * 0.8);
+  --radius-retail-lg: var(--retail-radius);
+  --radius-retail-xl: calc(var(--retail-radius) * 1.4);
+  --radius-retail-2xl: calc(var(--retail-radius) * 1.8);
+  --radius-retail-3xl: calc(var(--retail-radius) * 2.2);
+  --radius-retail-4xl: calc(var(--retail-radius) * 2.6);
+}
+
+/*
+  Palette — "lens coating":
+  paper #F4F6F8 · ink #0F1B2D · steel #5B6B7F
+  coating green #14B88A → coating violet #6D4AFF (the reflex you see on an AR-coated lens)
+  --retail-brand is overridden per shop from Settings (white-label).
+*/
+.retail-root {
+  --retail-brand: #0f1b2d;
+  --retail-background: #f4f6f8;
+  --retail-foreground: #0f1b2d;
+  --retail-card: #ffffff;
+  --retail-card-foreground: #0f1b2d;
+  --retail-popover: #ffffff;
+  --retail-popover-foreground: #0f1b2d;
+  --retail-primary: var(--retail-brand);
+  --retail-primary-foreground: #ffffff;
+  --retail-secondary: #e9edf2;
+  --retail-secondary-foreground: #0f1b2d;
+  --retail-muted: #eef1f5;
+  --retail-muted-foreground: #5b6b7f;
+  --retail-accent: #efebff;
+  --retail-accent-foreground: #3d2bb5;
+  --retail-destructive: #d23b3b;
+  --retail-border: #dfe4ea;
+  --retail-input: #d3dae3;
+  --retail-ring: #6d4aff;
+  --retail-radius: 0.7rem;
+  --retail-coat-green: #14b88a;
+  --retail-coat-violet: #6d4aff;
+  --retail-status-pending: #b26b00;
+  --retail-status-lab: #5b3fd6;
+  --retail-status-ready: #0a8f73;
+  --retail-status-done: #3f6b55;
+  --retail-success: #0a8f73;
+  --ease-retail-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@layer base {
+  .retail-root * {
+    @apply border-retail-border outline-retail-ring/50;
+  }
+  .retail-root {
+    @apply font-retail-sans;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .retail-root {
+    @apply bg-retail-background text-retail-foreground;
+    font-feature-settings: "tnum" 1;
+  }
+  .retail-root h1, .retail-root h2, .retail-root h3 {
+    @apply font-retail-heading tracking-tight;
+  }
+  /* Keep focused fields (e.g. the first validation error) clear of the sticky header. */
+  .retail-root input, .retail-root textarea, .retail-root select {
+    scroll-margin-top: 6rem;
+  }
+}
+
+@utility coating {
+  background-image: linear-gradient(120deg, var(--retail-coat-green), var(--retail-coat-violet));
+}
+
+/* Vertical variant for thin bars, so each bar reads as one coated surface. */
+@utility coating-v {
+  background-image: linear-gradient(to top, var(--retail-coat-violet), var(--retail-coat-green));
+}
+
+@utility coating-text {
+  background-image: linear-gradient(120deg, var(--retail-coat-green), var(--retail-coat-violet));
+  background-clip: text;
+  color: transparent;
+}
+
+@utility card-surface {
+  @apply rounded-retail-2xl border bg-retail-card shadow-[0_1px_0_rgba(15,27,45,0.04),0_8px_24px_-12px_rgba(15,27,45,0.12)];
+}
+
+/* ─── Motion ─────────────────────────────────────────────────────────────── */
+/*
+  Motion follows the lens metaphor: light arrives, glides, settles.
+  Only transform and opacity move, so it stays on the compositor.
+  Reduced motion is handled rule by rule at the bottom, not with a global
+  near-zero duration (that makes some motion more jarring, not less).
+*/
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes bar-grow {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+@keyframes sheen {
+  from {
+    transform: translateX(-120%) skewX(-18deg);
+  }
+  to {
+    transform: translateX(260%) skewX(-18deg);
+  }
+}
+
+@keyframes drift {
+  0%,
+  100% {
+    transform: translate(0, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate(12px, -10px) rotate(8deg);
+  }
+}
+
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-8px);
+  }
+}
+
+/* Lens frames draw themselves on; needs pathLength="1" on the element. */
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes word-in {
+  from {
+    opacity: 0;
+    transform: translateY(0.35em);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: blur(0);
+  }
+}
+
+@keyframes shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@keyframes ring-pulse {
+  from {
+    box-shadow: 0 0 0 0 rgba(109, 74, 255, 0.45);
+  }
+  to {
+    box-shadow: 0 0 0 12px rgba(109, 74, 255, 0);
+  }
+}
+
+.page-enter {
+  animation: rise 0.45s var(--ease-retail-out) both;
+}
+
+/* Children fade up in sequence. Use on grids of cards and lists. */
+.stagger > * {
+  animation: rise 0.5s var(--ease-retail-out) both;
+}
+.stagger > *:nth-child(2) { animation-delay: 50ms; }
+.stagger > *:nth-child(3) { animation-delay: 100ms; }
+.stagger > *:nth-child(4) { animation-delay: 150ms; }
+.stagger > *:nth-child(5) { animation-delay: 200ms; }
+.stagger > *:nth-child(6) { animation-delay: 250ms; }
+.stagger > *:nth-child(n + 7) { animation-delay: 300ms; }
+
+/* Animated children become stacking contexts; lift the one in use so its dropdowns overlay its siblings. */
+.stagger > *:focus-within {
+  position: relative;
+  z-index: 10;
+}
+
+.bar {
+  transform-origin: bottom;
+  animation: bar-grow 0.8s var(--ease-retail-out) both;
+  animation-delay: calc(var(--i, 0) * 16ms);
+}
+
+/* A light glint that crosses a surface once, like light across a lens. */
+.glint {
+  position: relative;
+  overflow: hidden;
+}
+.glint::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 40%;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+  animation: sheen 1.4s 0.3s cubic-bezier(0.4, 0, 0.2, 1) both;
+  pointer-events: none;
+}
+
+.grow-x {
+  transform-origin: left;
+  animation: grow-x 0.9s 0.15s var(--ease-retail-out) both;
+}
+
+/* Short coated rule above page titles. */
+.accent-bar {
+  display: block;
+  width: 2.5rem;
+  height: 3px;
+  border-radius: 9999px;
+  transform-origin: left;
+  background-image: linear-gradient(90deg, var(--retail-coat-green), var(--retail-coat-violet));
+  animation: grow-x 0.8s 0.1s var(--ease-retail-out) both;
+}
+
+.drift {
+  animation: drift 14s ease-in-out infinite;
+}
+
+.float {
+  animation: float 6s ease-in-out infinite;
+}
+
+.lens-draw {
+  stroke-dasharray: 1;
+  animation: draw 1.4s var(--ease-retail-out) var(--draw-delay, 0ms) both;
+}
+
+/* Headline words rise in one by one. Set --i on each word. */
+.word-in {
+  display: inline-block;
+  animation: word-in 0.9s var(--ease-retail-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms + 150ms);
+}
+
+.fade-up {
+  animation: rise 0.9s var(--ease-retail-out) 0.7s both;
+}
+
+/* Two soft pulses on attention buttons, then still. */
+.ring-pulse {
+  animation: ring-pulse 2.4s ease-retail-out 2;
+}
+
+/* Loading placeholders: a light sweep across the muted fill. */
+.shimmer {
+  background-image: linear-gradient(90deg, transparent 0%, rgba(255, 255, 255, 0.7) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: shimmer 1.6s linear infinite;
+}
+
+/* Hover lift for tappable cards and tiles. Only with a pointer that can hover, and motion allowed. */
+.lift {
+  transition:
+    transform 0.35s var(--ease-retail-out),
+    box-shadow 0.35s var(--ease-retail-out),
+    border-color 0.35s var(--ease-retail-out);
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .lift:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 18px 40px -22px rgba(15, 27, 45, 0.35);
+  }
+}
+
+/* Press feedback: a gentle squeeze, like pressing a lens cap. */
+@media (prefers-reduced-motion: no-preference) {
+  .press {
+    transition: transform 0.15s ease-retail-out;
+  }
+  .press:active {
+    transform: scale(0.97);
+  }
+}
+
+/* Scroll progress along the top edge. Decorative, so there is no fallback: it just doesn't show. */
+.scroll-progress {
+  display: none;
+}
+@supports (animation-timeline: scroll()) {
+  .scroll-progress {
+    display: block;
+    position: fixed;
+    inset: 0 0 auto;
+    height: 2px;
+    z-index: 60;
+    transform-origin: left;
+    background-image: linear-gradient(90deg, var(--retail-coat-green), var(--retail-coat-violet));
+    animation: grow-x linear both;
+    animation-timeline: scroll(root);
+  }
+}
+
+/* ─── Route transitions ──────────────────────────────────────────────────── */
+/* Links tag their direction (transitionTypes); content slides the way the user is travelling. */
+
+@keyframes vt-fade {
+  from {
+    opacity: 0;
+    filter: blur(2px);
+  }
+  to {
+    opacity: 1;
+    filter: blur(0);
+  }
+}
+
+@keyframes vt-slide {
+  from {
+    translate: var(--slide-offset);
+  }
+  to {
+    translate: 0;
+  }
+}
+
+::view-transition-old(.nav-forward) {
+  --slide-offset: -40px;
+  animation:
+    150ms ease-in both vt-fade reverse,
+    380ms var(--ease-retail-out) both vt-slide reverse;
+}
+::view-transition-new(.nav-forward) {
+  --slide-offset: 40px;
+  animation:
+    210ms ease-retail-out 150ms both vt-fade,
+    380ms var(--ease-retail-out) both vt-slide;
+}
+::view-transition-old(.nav-back) {
+  --slide-offset: 40px;
+  animation:
+    150ms ease-in both vt-fade reverse,
+    380ms var(--ease-retail-out) both vt-slide reverse;
+}
+::view-transition-new(.nav-back) {
+  --slide-offset: -40px;
+  animation:
+    210ms ease-retail-out 150ms both vt-fade,
+    380ms var(--ease-retail-out) both vt-slide;
+}
+
+/* The header is the one fixed reference point while content moves. */
+::view-transition-group(site-header) {
+  animation: none;
+  z-index: 100;
+}
+::view-transition-old(site-header) {
+  display: none;
+}
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+/* Let clicks reach the live page while a transition runs. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* ─── Reduced motion ─────────────────────────────────────────────────────── */
+/* Keep fades, drop movement, loops and sweeps. */
+@media (prefers-reduced-motion: reduce) {
+  .page-enter,
+  .stagger > *,
+  .word-in,
+  .bar,
+  .grow-x,
+  .accent-bar,
+  .fade-up {
+    animation-name: fade-in;
+  }
+
+  .float,
+  .drift,
+  .ring-pulse,
+  .shimmer {
+    animation: none;
+  }
+
+  .glint::after {
+    animation: none;
+    display: none;
+  }
+
+  .lens-draw {
+    animation: none;
+  }
+
+  ::view-transition-old(*),
+  ::view-transition-new(*),
+  ::view-transition-group(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
+}
