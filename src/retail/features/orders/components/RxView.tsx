@@ -16,7 +16,8 @@ const COLUMNS: { key: keyof RxEye; label: string }[] = [
 function cell(eye: RxEye, key: keyof RxEye): string {
   const value = eye[key];
   if (value === null || value === "") return "—";
-  if (key === "sph" || key === "cyl" || key === "add") return formatRx(value as number);
+  if (key === "sph" || key === "cyl" || key === "add")
+    return formatRx(value as number);
   if (key === "axis") return `${value}°`;
   return String(value);
 }
@@ -27,7 +28,7 @@ export function RxView({ rx }: { rx: Rx }) {
     <div className="-mx-1 overflow-x-auto px-1">
       <table className="w-full min-w-[520px] text-sm">
         <thead>
-          <tr className="text-left font-retail-mono text-[11px] tracking-wider text-retail-muted-foreground">
+          <tr className="font-retail-mono text-retail-muted-foreground text-left text-[11px] tracking-wider">
             <th className="w-10 pb-2" />
             {COLUMNS.map((c) => (
               <th key={c.key} scope="col" className="pb-2 font-semibold">
@@ -40,7 +41,7 @@ export function RxView({ rx }: { rx: Rx }) {
           {(["r", "l"] as const).map((eye) => (
             <tr key={eye} className="border-t">
               <th scope="row" className="py-2">
-                <span className="grid size-8 place-items-center rounded-full border-2 border-retail-foreground/80 font-retail-heading text-xs font-bold">
+                <span className="border-retail-foreground/80 font-retail-heading grid size-8 place-items-center rounded-full border-2 text-xs font-bold">
                   {eye.toUpperCase()}
                 </span>
               </th>
@@ -49,7 +50,9 @@ export function RxView({ rx }: { rx: Rx }) {
                   {c.key === "axis" ? (
                     <span className="flex items-center gap-1.5">
                       {cell(rx[eye], c.key)}
-                      {rx[eye].axis !== null && <AxisDial axis={rx[eye].axis} className="h-5 w-9" />}
+                      {rx[eye].axis !== null && (
+                        <AxisDial axis={rx[eye].axis} className="h-5 w-9" />
+                      )}
                     </span>
                   ) : (
                     cell(rx[eye], c.key)

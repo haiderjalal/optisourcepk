@@ -9,7 +9,12 @@ interface MessageContext {
 }
 
 export function invoiceMessage(
-  ctx: MessageContext & { total: number; paid: number; deliveryDate: string | null; invoiceUrl: string },
+  ctx: MessageContext & {
+    total: number;
+    paid: number;
+    deliveryDate: string | null;
+    invoiceUrl: string;
+  },
 ): string {
   const money = (n: number) => formatMoney(n, ctx.currency);
   const balance = Math.max(0, ctx.total - ctx.paid);
@@ -21,7 +26,9 @@ export function invoiceMessage(
     `Total: ${money(ctx.total)}`,
     `Paid: ${money(ctx.paid)}`,
     balance > 0 ? `Balance: ${money(balance)}` : "Fully paid",
-    ctx.deliveryDate ? `Expected delivery: ${formatDate(ctx.deliveryDate)}` : null,
+    ctx.deliveryDate
+      ? `Expected delivery: ${formatDate(ctx.deliveryDate)}`
+      : null,
     "",
     `Invoice: ${ctx.invoiceUrl}`,
   ]
@@ -29,11 +36,15 @@ export function invoiceMessage(
     .join("\n");
 }
 
-export function readyMessage(ctx: MessageContext & { balance: number }): string {
+export function readyMessage(
+  ctx: MessageContext & { balance: number },
+): string {
   return [
     `Dear ${ctx.customerName},`,
     `Your order #${ctx.orderNo} is ready for pickup at ${ctx.shopName}.`,
-    ctx.balance > 0 ? `Balance due: ${formatMoney(ctx.balance, ctx.currency)}` : null,
+    ctx.balance > 0
+      ? `Balance due: ${formatMoney(ctx.balance, ctx.currency)}`
+      : null,
     ctx.shopPhone ? `Call us: ${ctx.shopPhone}` : null,
   ]
     .filter((line) => line !== null)

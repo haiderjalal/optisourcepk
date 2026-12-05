@@ -33,16 +33,28 @@ function one(value: string | string[] | undefined): string {
   return Array.isArray(value) ? (value[0] ?? "") : (value ?? "");
 }
 
-export default async function OrdersPage({ searchParams }: PageProps<"/retail/orders">) {
+export default async function OrdersPage({
+  searchParams,
+}: PageProps<"/retail/orders">) {
   const params = await searchParams;
   const q = one(params.q).slice(0, 60);
   const statusParam = one(params.status);
-  const filter: Filter = FILTERS.some((f) => f.value === statusParam) ? (statusParam as Filter) : "all";
-  const page = Math.max(1, Math.min(1000, Number.parseInt(one(params.page), 10) || 1));
+  const filter: Filter = FILTERS.some((f) => f.value === statusParam)
+    ? (statusParam as Filter)
+    : "all";
+  const page = Math.max(
+    1,
+    Math.min(1000, Number.parseInt(one(params.page), 10) || 1),
+  );
 
   const settings = await getSettings();
   const today = todayIn(settings.timezone);
-  const { rows, hasMore } = await listOrders({ status: filter === "all" ? undefined : filter, query: q, page, today });
+  const { rows, hasMore } = await listOrders({
+    status: filter === "all" ? undefined : filter,
+    query: q,
+    page,
+    today,
+  });
 
   const href = (next: { status?: Filter; page?: number }) => {
     const sp = new URLSearchParams();
@@ -60,7 +72,10 @@ export default async function OrdersPage({ searchParams }: PageProps<"/retail/or
         title="Orders"
         description="Search by customer name, phone or order number."
         actions={
-          <Link href="/retail/orders/new" className={cn(buttonVariants({ size: "lg" }), "rounded-retail-xl")}>
+          <Link
+            href="/retail/orders/new"
+            className={cn(buttonVariants({ size: "lg" }), "rounded-retail-xl")}
+          >
             <PlusIcon /> New order
           </Link>
         }
@@ -68,11 +83,22 @@ export default async function OrdersPage({ searchParams }: PageProps<"/retail/or
 
       <div className="mb-4 flex flex-col gap-3 lg:flex-row lg:items-center">
         <form action="/retail/orders" className="relative lg:w-80">
-          {filter !== "all" && <input type="hidden" name="status" value={filter} />}
-          <SearchIcon className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-retail-muted-foreground" />
-          <Input name="q" defaultValue={q} placeholder="Name, phone or #" aria-label="Search orders" className="pl-9" />
+          {filter !== "all" && (
+            <input type="hidden" name="status" value={filter} />
+          )}
+          <SearchIcon className="text-retail-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+          <Input
+            name="q"
+            defaultValue={q}
+            placeholder="Name, phone or #"
+            aria-label="Search orders"
+            className="pl-9"
+          />
         </form>
-        <nav aria-label="Filter by status" className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0 lg:pb-0">
+        <nav
+          aria-label="Filter by status"
+          className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0 lg:pb-0"
+        >
           {FILTERS.map((f) => (
             <Link
               key={f.value}
@@ -80,7 +106,9 @@ export default async function OrdersPage({ searchParams }: PageProps<"/retail/or
               aria-current={f.value === filter ? "page" : undefined}
               className={cn(
                 "h-9 shrink-0 content-center rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
-                f.value === filter ? "border-transparent bg-retail-foreground text-retail-background" : "bg-retail-card text-retail-muted-foreground hover:text-retail-foreground",
+                f.value === filter
+                  ? "bg-retail-foreground text-retail-background border-transparent"
+                  : "bg-retail-card text-retail-muted-foreground hover:text-retail-foreground",
               )}
             >
               {f.label}
@@ -91,26 +119,52 @@ export default async function OrdersPage({ searchParams }: PageProps<"/retail/or
 
       <section className="card-surface overflow-hidden">
         {rows.length ? (
-          <OrderRows rows={rows} currency={settings.currency} today={today} showDue={filter === "open" || filter === "due" || filter === "ready" || filter === "at_lab" || filter === "pending"} />
+          <OrderRows
+            rows={rows}
+            currency={settings.currency}
+            today={today}
+            showDue={
+              filter === "open" ||
+              filter === "due" ||
+              filter === "ready" ||
+              filter === "at_lab" ||
+              filter === "pending"
+            }
+          />
         ) : (
-          <EmptyState title={q ? `No orders match “${q}”` : "No orders here yet"}>
-            {q ? "Try the phone number or order number instead." : "New orders show up here as soon as they are saved."}
+          <EmptyState
+            title={q ? `No orders match “${q}”` : "No orders here yet"}
+          >
+            {q
+              ? "Try the phone number or order number instead."
+              : "New orders show up here as soon as they are saved."}
           </EmptyState>
         )}
       </section>
 
       {(page > 1 || hasMore) && (
-        <nav aria-label="Pages" className="mt-4 flex items-center justify-between">
+        <nav
+          aria-label="Pages"
+          className="mt-4 flex items-center justify-between"
+        >
           {page > 1 ? (
-            <Link href={href({ page: page - 1 })} className={buttonVariants({ variant: "outline" })}>
+            <Link
+              href={href({ page: page - 1 })}
+              className={buttonVariants({ variant: "outline" })}
+            >
               Newer
             </Link>
           ) : (
             <span />
           )}
-          <span className="text-sm text-retail-muted-foreground">Page {page}</span>
+          <span className="text-retail-muted-foreground text-sm">
+            Page {page}
+          </span>
           {hasMore ? (
-            <Link href={href({ page: page + 1 })} className={buttonVariants({ variant: "outline" })}>
+            <Link
+              href={href({ page: page + 1 })}
+              className={buttonVariants({ variant: "outline" })}
+            >
               Older
             </Link>
           ) : (
