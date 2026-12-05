@@ -1,11 +1,13 @@
 // Row shapes returned by Supabase queries. Keep in sync with supabase/migrations.
 // Once a project exists, `npx supabase gen types typescript` can replace these.
 
-export type OrderStatus = "pending" | "at_lab" | "ready" | "delivered" | "cancelled";
+export type OrderStatus =
+  "pending" | "at_lab" | "ready" | "delivered" | "cancelled";
 export type RxSource = "own" | "tested" | "none";
 export type LensSource = "stock" | "lab";
 export type PaymentMethod = "cash" | "card" | "bank" | "wallet";
-export type ItemCategory = "frame" | "sunglasses" | "lens" | "contact_lens" | "accessory";
+export type ItemCategory =
+  "frame" | "sunglasses" | "lens" | "contact_lens" | "accessory";
 
 export interface RxEye {
   sph: number | null;
@@ -66,6 +68,7 @@ export interface OrderItemRow {
   description: string;
   qty: number;
   price: number;
+  cost: number;
 }
 
 export interface PaymentRow {

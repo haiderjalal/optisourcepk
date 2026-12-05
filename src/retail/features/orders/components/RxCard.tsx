@@ -8,13 +8,26 @@ import { Segmented } from "@/retail/components/shared/Segmented";
 import { Input } from "@/retail/components/ui/input";
 import { Label } from "@/retail/components/ui/label";
 import { cn } from "@/retail/lib/utils";
-import { RX_FIELDS, type OrderFormValues, type OrderInput, type RxField } from "@/retail/lib/validations/order.schema";
+import {
+  RX_FIELDS,
+  type OrderFormValues,
+  type OrderInput,
+  type RxField,
+} from "@/retail/lib/validations/order.schema";
 
 import type { RxSource } from "@/retail/types/domain";
 
 type OrderForm = UseFormReturn<OrderFormValues, unknown, OrderInput>;
 
-const COLUMNS: Record<RxField, { label: string; title: string; signed?: boolean; inputMode?: "numeric" | "decimal" }> = {
+const COLUMNS: Record<
+  RxField,
+  {
+    label: string;
+    title: string;
+    signed?: boolean;
+    inputMode?: "numeric" | "decimal";
+  }
+> = {
   sph: { label: "SPH", title: "Sphere", signed: true },
   cyl: { label: "CYL", title: "Cylinder", signed: true },
   axis: { label: "AXIS", title: "Axis, 0–180°", inputMode: "numeric" },
@@ -46,7 +59,10 @@ export function RxCard({ form }: { form: OrderForm }) {
   const { register, setValue, getValues, control } = form;
   const formState = useFormState({ control });
   const rxSource = useWatch({ control, name: "rx_source" });
-  const axes = { r: useWatch({ control, name: "rx.r.axis" }), l: useWatch({ control, name: "rx.l.axis" }) };
+  const axes = {
+    r: useWatch({ control, name: "rx.r.axis" }),
+    l: useWatch({ control, name: "rx.l.axis" }),
+  };
   const hidden = rxSource === "none";
 
   const errors = EYES.flatMap(({ key, label }) =>
@@ -58,7 +74,11 @@ export function RxCard({ form }: { form: OrderForm }) {
 
   const copyRightToLeft = () => {
     const right = getValues("rx.r");
-    RX_FIELDS.forEach((field) => setValue(`rx.l.${field}`, right[field], { shouldValidate: formState.isSubmitted }));
+    RX_FIELDS.forEach((field) =>
+      setValue(`rx.l.${field}`, right[field], {
+        shouldValidate: formState.isSubmitted,
+      }),
+    );
   };
 
   return (
@@ -95,12 +115,20 @@ export function RxCard({ form }: { form: OrderForm }) {
                       scope="col"
                       title={COLUMNS[field].title}
                       className={cn(
-                        "font-retail-mono text-[11px] font-semibold tracking-wider text-retail-muted-foreground",
-                        field === "axis" ? "w-[7.5rem] text-left" : "text-center",
+                        "font-retail-mono text-retail-muted-foreground text-[11px] font-semibold tracking-wider",
+                        field === "axis"
+                          ? "w-[7.5rem] text-left"
+                          : "text-center",
                       )}
                     >
                       {/* Centre AXIS over its input, not over input + dial. */}
-                      {field === "axis" ? <span className="inline-block w-16 text-center">AXIS</span> : COLUMNS[field].label}
+                      {field === "axis" ? (
+                        <span className="inline-block w-16 text-center">
+                          AXIS
+                        </span>
+                      ) : (
+                        COLUMNS[field].label
+                      )}
                     </th>
                   ))}
                 </tr>
@@ -111,7 +139,7 @@ export function RxCard({ form }: { form: OrderForm }) {
                     <th scope="row">
                       <span
                         title={name}
-                        className="grid size-9 place-items-center rounded-full border-2 border-retail-foreground/80 font-retail-heading text-sm font-bold"
+                        className="border-retail-foreground/80 font-retail-heading grid size-9 place-items-center rounded-full border-2 text-sm font-bold"
                       >
                         {label}
                       </span>
@@ -127,11 +155,18 @@ export function RxCard({ form }: { form: OrderForm }) {
                           aria-label={`${name} ${column.title}`}
                           aria-invalid={invalid || undefined}
                           inputMode={column.inputMode}
-                          placeholder={field === "prism" ? "—" : column.signed ? "0.00" : ""}
-                          className="h-11 px-2 text-center font-retail-mono text-[0.95rem]"
+                          placeholder={
+                            field === "prism"
+                              ? "—"
+                              : column.signed
+                                ? "0.00"
+                                : ""
+                          }
+                          className="font-retail-mono h-11 px-2 text-center text-[0.95rem]"
                           onBlur={(e) => {
                             reg.onBlur(e);
-                            if (column.signed) setValue(path, normalisePower(e.target.value));
+                            if (column.signed)
+                              setValue(path, normalisePower(e.target.value));
                           }}
                         />
                       );
@@ -140,7 +175,11 @@ export function RxCard({ form }: { form: OrderForm }) {
                           {field === "axis" ? (
                             <div className="flex items-center gap-1.5">
                               <div className="w-16 shrink-0">{input}</div>
-                              <AxisDial axis={axes[key] === "" ? null : Number(axes[key])} />
+                              <AxisDial
+                                axis={
+                                  axes[key] === "" ? null : Number(axes[key])
+                                }
+                              />
                             </div>
                           ) : (
                             input
@@ -155,7 +194,7 @@ export function RxCard({ form }: { form: OrderForm }) {
           </div>
 
           {errors.length > 0 && (
-            <p role="alert" className="mt-2 text-sm text-retail-destructive">
+            <p role="alert" className="text-retail-destructive mt-2 text-sm">
               {errors.join(" · ")}
             </p>
           )}
@@ -164,17 +203,25 @@ export function RxCard({ form }: { form: OrderForm }) {
             <button
               type="button"
               onClick={copyRightToLeft}
-              className="inline-flex h-10 items-center gap-2 rounded-retail-lg px-3 text-sm font-medium text-retail-muted-foreground transition-colors hover:bg-retail-muted hover:text-retail-foreground"
+              className="rounded-retail-lg text-retail-muted-foreground hover:bg-retail-muted hover:text-retail-foreground inline-flex h-10 items-center gap-2 px-3 text-sm font-medium transition-colors"
             >
               <CopyIcon className="size-4" /> Copy R to L
             </button>
             <div className="space-y-1.5">
               <Label htmlFor="prescribed_by">Prescribed by</Label>
-              <Input id="prescribed_by" placeholder="Doctor or clinic" {...register("prescribed_by")} />
+              <Input
+                id="prescribed_by"
+                placeholder="Doctor or clinic"
+                {...register("prescribed_by")}
+              />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="checked_by">Checked by</Label>
-              <Input id="checked_by" placeholder="Who tested the eyes" {...register("checked_by")} />
+              <Input
+                id="checked_by"
+                placeholder="Who tested the eyes"
+                {...register("checked_by")}
+              />
             </div>
           </div>
         </div>

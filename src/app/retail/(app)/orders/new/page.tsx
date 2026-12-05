@@ -9,7 +9,9 @@ import { todayIn } from "@/retail/lib/format";
 
 export const metadata: Metadata = { title: "New order" };
 
-export default async function NewOrderPage({ searchParams }: PageProps<"/retail/orders/new">) {
+export default async function NewOrderPage({
+  searchParams,
+}: PageProps<"/retail/orders/new">) {
   const { customer } = await searchParams;
   const customerId = z.uuid().safeParse(customer);
   const [settings, initialCustomer] = await Promise.all([

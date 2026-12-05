@@ -1,7 +1,14 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BanIcon, CheckCheckIcon, FlaskConicalIcon, Loader2Icon, PackageCheckIcon, WalletIcon } from "lucide-react";
+import {
+  BanIcon,
+  CheckCheckIcon,
+  FlaskConicalIcon,
+  Loader2Icon,
+  PackageCheckIcon,
+  WalletIcon,
+} from "lucide-react";
 import { toast } from "sonner";
 
 import { Segmented } from "@/retail/components/shared/Segmented";
@@ -18,12 +25,23 @@ import {
 import { Input } from "@/retail/components/ui/input";
 import { Label } from "@/retail/components/ui/label";
 import { PAYMENT_METHODS } from "@/retail/constants/app";
-import { addPayment, deliverOrder, setOrderStatus } from "@/retail/features/orders/actions";
+import {
+  addPayment,
+  deliverOrder,
+  setOrderStatus,
+} from "@/retail/features/orders/actions";
 import { formatMoney } from "@/retail/lib/format";
 
-import type { ActionResult, LensSource, OrderStatus, PaymentMethod } from "@/retail/types/domain";
+import type {
+  ActionResult,
+  LensSource,
+  OrderStatus,
+  PaymentMethod,
+} from "@/retail/types/domain";
 
-const METHOD_OPTIONS = Object.entries(PAYMENT_METHODS).map(([value, label]) => ({ value: value as PaymentMethod, label }));
+const METHOD_OPTIONS = Object.entries(PAYMENT_METHODS).map(
+  ([value, label]) => ({ value: value as PaymentMethod, label }),
+);
 
 interface OrderActionsProps {
   orderId: string;
@@ -35,14 +53,23 @@ interface OrderActionsProps {
 
 type Dialogs = "deliver" | "payment" | "cancel" | null;
 
-export function OrderActions({ orderId, status, lensSource, balance, currency }: OrderActionsProps) {
+export function OrderActions({
+  orderId,
+  status,
+  lensSource,
+  balance,
+  currency,
+}: OrderActionsProps) {
   const [dialog, setDialog] = useState<Dialogs>(null);
   const [method, setMethod] = useState<PaymentMethod>("cash");
   const [amount, setAmount] = useState(String(balance));
   const [pending, start] = useTransition();
   const money = (n: number) => formatMoney(n, currency);
 
-  const run = (action: () => Promise<ActionResult<unknown>>, success?: string) =>
+  const run = (
+    action: () => Promise<ActionResult<unknown>>,
+    success?: string,
+  ) =>
     start(async () => {
       const result = await action();
       if (result.ok) {
@@ -56,23 +83,62 @@ export function OrderActions({ orderId, status, lensSource, balance, currency }:
   const open = status !== "delivered" && status !== "cancelled";
   const next =
     status === "pending" && lensSource === "lab"
-      ? { label: "Sent to lab", icon: FlaskConicalIcon, onClick: () => run(() => setOrderStatus(orderId, "at_lab"), "Marked as at the lab.") }
+      ? {
+          label: "Sent to lab",
+          icon: FlaskConicalIcon,
+          onClick: () =>
+            run(
+              () => setOrderStatus(orderId, "at_lab"),
+              "Marked as at the lab.",
+            ),
+        }
       : status === "pending" || status === "at_lab"
-        ? { label: status === "at_lab" ? "Back from lab — mark ready" : "Mark ready", icon: PackageCheckIcon, onClick: () => run(() => setOrderStatus(orderId, "ready"), "Marked ready for pickup.") }
+        ? {
+            label:
+              status === "at_lab" ? "Back from lab — mark ready" : "Mark ready",
+            icon: PackageCheckIcon,
+            onClick: () =>
+              run(
+                () => setOrderStatus(orderId, "ready"),
+                "Marked ready for pickup.",
+              ),
+          }
         : status === "ready"
-          ? { label: balance > 0 ? `Deliver · collect ${money(balance)}` : "Mark delivered", icon: CheckCheckIcon, onClick: () => setDialog("deliver") }
+          ? {
+              label:
+                balance > 0
+                  ? `Deliver · collect ${money(balance)}`
+                  : "Mark delivered",
+              icon: CheckCheckIcon,
+              onClick: () => setDialog("deliver"),
+            }
           : null;
 
   return (
     <div className="flex flex-wrap items-center gap-2">
       {next && (
-        <Button size="lg" onClick={next.onClick} disabled={pending} className="glint rounded-retail-xl">
-          {pending && dialog === null ? <Loader2Icon className="animate-spin" /> : <next.icon />}
+        <Button
+          size="lg"
+          onClick={next.onClick}
+          disabled={pending}
+          className="glint rounded-retail-xl"
+        >
+          {pending && dialog === null ? (
+            <Loader2Icon className="animate-spin" />
+          ) : (
+            <next.icon />
+          )}
           {next.label}
         </Button>
       )}
       {status !== "ready" && open && (
-        <Button size="lg" variant="outline" onClick={() => setDialog("deliver")} disabled={pending} className="rounded-retail-xl">
+        <Button
+          size="lg"
+          variant="outline"
+          onClick={() => setDialog("deliver")}
+          disabled={pending}
+          className="rounded-retail-xl"
+        >
           <CheckCheckIcon /> Deliver now
         </Button>
       )}
@@ -91,42 +157,79 @@ export function OrderActions({ orderId, status, lensSource, balance, currency }:
         </Button>
       )}
       {open && (
-        <Button variant="ghost" onClick={() => setDialog("cancel")} disabled={pending} className="text-retail-muted-foreground hover:text-retail-destructive">
+        <Button
+          variant="ghost"
+          onClick={() => setDialog("cancel")}
+          disabled={pending}
+          className="text-retail-muted-foreground hover:text-retail-destructive"
+        >
           <BanIcon /> Cancel order
         </Button>
       )}
 
-      <Dialog open={dialog === "deliver"} onOpenChange={(o) => setDialog(o ? "deliver" : null)}>
+      <Dialog
+        open={dialog === "deliver"}
+        onOpenChange={(o) => setDialog(o ? "deliver" : null)}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Hand over the order</DialogTitle>
             <DialogDescription>
-              {balance > 0 ? `${money(balance)} is still due. It will be recorded as paid now.` : "Everything is paid."}
+              {balance > 0
+                ? `${money(balance)} is still due. It will be recorded as paid now.`
+                : "Everything is paid."}
             </DialogDescription>
           </DialogHeader>
-          {balance > 0 && <Segmented label="Payment method" value={method} onChange={setMethod} options={METHOD_OPTIONS} />}
+          {balance > 0 && (
+            <Segmented
+              label="Payment method"
+              value={method}
+              onChange={setMethod}
+              options={METHOD_OPTIONS}
+            />
+          )}
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Not yet</DialogClose>
-            <Button disabled={pending} onClick={() => run(() => deliverOrder(orderId, method), "Delivered. Order complete.")}>
+            <DialogClose render={<Button variant="outline" />}>
+              Not yet
+            </DialogClose>
+            <Button
+              disabled={pending}
+              onClick={() =>
+                run(
+                  () => deliverOrder(orderId, method),
+                  "Delivered. Order complete.",
+                )
+              }
+            >
               {pending && <Loader2Icon className="animate-spin" />}
-              {balance > 0 ? `Collect ${money(balance)} & deliver` : "Mark delivered"}
+              {balance > 0
+                ? `Collect ${money(balance)} & deliver`
+                : "Mark delivered"}
             </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>
 
-      <Dialog open={dialog === "payment"} onOpenChange={(o) => setDialog(o ? "payment" : null)}>
+      <Dialog
+        open={dialog === "payment"}
+        onOpenChange={(o) => setDialog(o ? "payment" : null)}
+      >
         <DialogContent className="sm:max-w-md">
           <form
             className="grid gap-4"
             onSubmit={(e) => {
               e.preventDefault();
-              run(() => addPayment({ order_id: orderId, amount, method }), "Payment recorded.");
+              run(
+                () => addPayment({ order_id: orderId, amount, method }),
+                "Payment recorded.",
+              );
             }}
           >
             <DialogHeader>
               <DialogTitle>Receive payment</DialogTitle>
-              <DialogDescription>Balance due: {money(balance)}</DialogDescription>
+              <DialogDescription>
+                Balance due: {money(balance)}
+              </DialogDescription>
             </DialogHeader>
             <div className="space-y-1.5">
               <Label htmlFor="payment-amount">Amount</Label>
@@ -136,12 +239,19 @@ export function OrderActions({ orderId, status, lensSource, balance, currency }:
                 autoFocus
                 value={amount}
                 onChange={(e) => setAmount(e.target.value)}
-                className="h-12 text-right font-retail-heading text-xl font-bold"
+                className="font-retail-heading h-12 text-right text-xl font-bold"
               />
             </div>
-            <Segmented label="Payment method" value={method} onChange={setMethod} options={METHOD_OPTIONS} />
+            <Segmented
+              label="Payment method"
+              value={method}
+              onChange={setMethod}
+              options={METHOD_OPTIONS}
+            />
             <DialogFooter>
-              <DialogClose render={<Button type="button" variant="outline" />}>Close</DialogClose>
+              <DialogClose render={<Button type="button" variant="outline" />}>
+                Close
+              </DialogClose>
               <Button type="submit" disabled={pending}>
                 {pending && <Loader2Icon className="animate-spin" />}
                 Save payment
@@ -151,17 +261,32 @@ export function OrderActions({ orderId, status, lensSource, balance, currency }:
         </DialogContent>
       </Dialog>
 
-      <Dialog open={dialog === "cancel"} onOpenChange={(o) => setDialog(o ? "cancel" : null)}>
+      <Dialog
+        open={dialog === "cancel"}
+        onOpenChange={(o) => setDialog(o ? "cancel" : null)}
+      >
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Cancel this order?</DialogTitle>
             <DialogDescription>
-              Items taken from stock go back into stock. Payments already received stay on record. This cannot be undone.
+              Items taken from stock go back into stock. Payments already
+              received stay on record. This cannot be undone.
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>Keep order</DialogClose>
-            <Button variant="destructive" disabled={pending} onClick={() => run(() => setOrderStatus(orderId, "cancelled"), "Order cancelled.")}>
+            <DialogClose render={<Button variant="outline" />}>
+              Keep order
+            </DialogClose>
+            <Button
+              variant="destructive"
+              disabled={pending}
+              onClick={() =>
+                run(
+                  () => setOrderStatus(orderId, "cancelled"),
+                  "Order cancelled.",
+                )
+              }
+            >
               {pending && <Loader2Icon className="animate-spin" />}
               Cancel order
             </Button>

@@ -12,11 +12,9 @@ import { PAYMENT_METHOD_VALUES } from "@/retail/lib/validations/common";
 import {
   orderSchema,
   paymentSchema,
-  rxUpdateSchema,
   statusSchema,
   toCreateOrderPayload,
   type OrderFormValues,
-  type RxUpdateValues,
 } from "@/retail/lib/validations/order.schema";
 
 import type {
@@ -46,19 +44,26 @@ export async function createOrder(
   redirect(`/retail/orders/${id}?new=1`);
 }
 
-export async function updateOrderRx(
-  values: RxUpdateValues,
+export async function updateOrder(
+  orderId: string,
+  values: OrderFormValues,
 ): Promise<ActionResult> {
-  const parsed = rxUpdateSchema.safeParse(values);
+  const id = z.uuid().safeParse(orderId);
+  if (!id.success) return { ok: false, message: "That order was not found." };
+
+  const parsed = orderSchema.safeParse(values);
   if (!parsed.success) return fromZodError(parsed.error);
 
   const supabase = await createClient();
-  const { error } = await supabase.rpc("update_order_rx", { p: parsed.data });
-  if (error) return fromDbError(error, "Unable to save the prescription.");
+  const { error } = await supabase.rpc("update_order", {
+    p: { ...toCreateOrderPayload(parsed.data), order_id: id.data },
+  });
+  if (error)
+    return fromDbError(error, "Unable to save the order. Please try again.");
 
-  logger.info("Prescription updated", { order_id: parsed.data.order_id });
-  revalidatePath(`/retail/orders/${parsed.data.order_id}`);
-  return { ok: true, message: "Prescription saved." };
+  logger.info("Order updated", { order_id: id.data });
+  revalidatePath("/retail", "layout");
+  redirect(`/retail/orders/${id.data}`);
 }
 
 export async function setOrderStatus(
