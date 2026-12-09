@@ -12,6 +12,7 @@ import {
   reopenInvoiceAction,
 } from "@/features/shop/orders/actions";
 import { ShopDocumentsList } from "@/features/shop/invoice/ShopDocumentsList";
+import { parseInvoiceNo } from "@/features/shop/invoice/parseInvoiceNo";
 import { ShopPageHeader } from "@/features/shop/layout/ShopPageHeader";
 import { ConfirmButton } from "@/components/ui/confirm-button";
 import { formatAmount, formatDate } from "@/lib/format";
@@ -31,21 +32,33 @@ export default async function InvoicesPage({
   const search = typeof params.q === "string" ? params.q.trim() : "";
   const limit = listLimit(params.limit);
 
-  // A search finds shops by name, then lists every invoice those shops hold,
+  // A number names one invoice. When no invoice holds it, the number is
+  // searched as a shop instead, since shops are found by phone number too.
+  const invoiceNo = search ? parseInvoiceNo(search) : null;
+  const numberedInvoices =
+    invoiceNo === null
+      ? []
+      : await listOrders({ issued: true, invoiceNo, limit: 1 });
+  const foundByNumber = numberedInvoices.length > 0;
+
+  // A name search finds shops, then lists every invoice those shops hold,
   // across all dates — the same set their combined PDF is built from.
-  const shops = search
-    ? await listCustomers(search, MATCHED_SHOP_LIMIT + 1)
-    : [];
+  const shops =
+    search && !foundByNumber
+      ? await listCustomers(search, MATCHED_SHOP_LIMIT + 1)
+      : [];
   const tooManyShops = shops.length > MATCHED_SHOP_LIMIT;
   const matchedShops = shops.slice(0, MATCHED_SHOP_LIMIT);
 
-  const invoices = tooManyShops
-    ? []
-    : await listOrders({
-        issued: true,
-        customerIds: search ? matchedShops.map((shop) => shop.id) : undefined,
-        limit: limit + 1,
-      });
+  const invoices = foundByNumber
+    ? numberedInvoices
+    : tooManyShops
+      ? []
+      : await listOrders({
+          issued: true,
+          customerIds: search ? matchedShops.map((shop) => shop.id) : undefined,
+          limit: limit + 1,
+        });
   const hasMore = invoices.length > limit;
   const visibleInvoices = invoices.slice(0, limit);
 
@@ -77,8 +90,8 @@ export default async function InvoicesPage({
             type="search"
             name="q"
             defaultValue={search}
-            placeholder="Shop or owner name"
-            aria-label="Search invoices by shop or owner name"
+            placeholder="Invoice number, shop or owner name"
+            aria-label="Search invoices by invoice number, shop or owner name"
             className={`${inputClass} pl-9`}
           />
         </div>
@@ -110,7 +123,11 @@ export default async function InvoicesPage({
       )}
 
       {!tooManyShops && invoices.length === 0 && (
-        <NoInvoices search={search} shopCount={matchedShops.length} />
+        <NoInvoices
+          search={search}
+          invoiceNo={invoiceNo}
+          shopCount={matchedShops.length}
+        />
       )}
 
       {!tooManyShops && invoices.length > 0 && (
@@ -222,9 +239,11 @@ export default async function InvoicesPage({
 
 function NoInvoices({
   search,
+  invoiceNo,
   shopCount,
 }: {
   search: string;
+  invoiceNo: number | null;
   shopCount: number;
 }) {
   if (search && shopCount === 0) {
@@ -232,10 +251,14 @@ function NoInvoices({
       <div className="rounded-2xl border border-dashed border-mist-300 bg-white/60 px-6 py-16 text-center">
         <Search className="text-navy-300 mx-auto size-8" aria-hidden />
         <h2 className="mt-4 font-semibold">
-          No shop or owner matches &ldquo;{search}&rdquo;.
+          {invoiceNo === null
+            ? `No shop or owner matches “${search}”.`
+            : `No issued invoice is numbered ${invoiceNo}.`}
         </h2>
         <p className="text-navy-500 mx-auto mt-2 max-w-sm text-sm">
-          Try a shorter part of the shop or owner name.
+          {invoiceNo === null
+            ? "Try a shorter part of the shop or owner name."
+            : "Check the number, or search by shop or owner name. An invoice reopened for editing is listed again once it is issued."}
         </p>
       </div>
     );

@@ -693,6 +693,8 @@ export interface ListOrdersOptions {
   rx?: boolean;
   /** Only orders billed to these shops. An empty list matches nothing. */
   customerIds?: string[];
+  /** Only the order holding this invoice number. */
+  invoiceNo?: number;
   limit?: number;
 }
 
@@ -700,12 +702,14 @@ export async function listOrders({
   issued,
   rx,
   customerIds,
+  invoiceNo,
   limit = 100,
 }: ListOrdersOptions = {}): Promise<OrderListRow[]> {
   if (customerIds?.length === 0) return [];
   const { supabase } = await requireUser();
 
   let query = supabase.from("orders").select(ORDER_LIST_COLUMNS).limit(limit);
+  if (invoiceNo !== undefined) query = query.eq("invoice_no", invoiceNo);
   if (rx === true) query = query.eq("is_rx", true);
   // A combined RX invoice is not an RX order itself, but it bills RX work, so
   // it stays with the RX screens rather than the stock orders.
