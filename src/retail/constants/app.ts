@@ -39,3 +39,9 @@ export const EXPENSE_CATEGORIES = [
 ];
 
 export const PAGE_SIZE = 30;
+
+/** Sent at the end of every WhatsApp message that shares a customer's order. */
+export const SHOP_LINKS = {
+  website: "https://www.optisourcepk.com/",
+  map: "https://maps.app.goo.gl/sQ5xRbBJwMxUy4es8",
+} as const;
