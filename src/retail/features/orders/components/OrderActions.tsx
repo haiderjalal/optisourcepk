@@ -7,6 +7,7 @@ import {
   FlaskConicalIcon,
   Loader2Icon,
   PackageCheckIcon,
+  Trash2Icon,
   WalletIcon,
 } from "lucide-react";
 import { toast } from "sonner";
@@ -27,6 +28,7 @@ import { Label } from "@/retail/components/ui/label";
 import { PAYMENT_METHODS } from "@/retail/constants/app";
 import {
   addPayment,
+  deleteOrder,
   deliverOrder,
   setOrderStatus,
 } from "@/retail/features/orders/actions";
@@ -48,16 +50,19 @@ interface OrderActionsProps {
   status: OrderStatus;
   lensSource: LensSource;
   balance: number;
+  /** Any payment on the order. Once money is recorded the order can only be cancelled. */
+  hasPayments: boolean;
   currency: string;
 }
 
-type Dialogs = "deliver" | "payment" | "cancel" | null;
+type Dialogs = "deliver" | "payment" | "cancel" | "delete" | null;
 
 export function OrderActions({
   orderId,
   status,
   lensSource,
   balance,
+  hasPayments,
   currency,
 }: OrderActionsProps) {
   const [dialog, setDialog] = useState<Dialogs>(null);
@@ -164,6 +169,16 @@ export function OrderActions({
           className="text-retail-muted-foreground hover:text-retail-destructive"
         >
           <BanIcon /> Cancel order
+        </Button>
+      )}
+      {status !== "delivered" && !hasPayments && (
+        <Button
+          variant="ghost"
+          onClick={() => setDialog("delete")}
+          disabled={pending}
+          className="text-retail-muted-foreground hover:text-retail-destructive"
+        >
+          <Trash2Icon /> Delete order
         </Button>
       )}
 
@@ -289,6 +304,34 @@ export function OrderActions({
             >
               {pending && <Loader2Icon className="animate-spin" />}
               Cancel order
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={dialog === "delete"}
+        onOpenChange={(o) => setDialog(o ? "delete" : null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Delete this order?</DialogTitle>
+            <DialogDescription>
+              The order and its lines are removed permanently. Items taken from
+              stock go back into stock. This cannot be undone.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Keep order
+            </DialogClose>
+            <Button
+              variant="destructive"
+              disabled={pending}
+              onClick={() => run(() => deleteOrder(orderId), "Order deleted.")}
+            >
+              {pending && <Loader2Icon className="animate-spin" />}
+              Delete order
             </Button>
           </DialogFooter>
         </DialogContent>

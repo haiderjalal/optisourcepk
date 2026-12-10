@@ -5,6 +5,7 @@ import {
   FileDownIcon,
   MessageCircleIcon,
   PartyPopperIcon,
+  PencilIcon,
   PhoneIcon,
   PlusIcon,
 } from "lucide-react";
@@ -22,7 +23,7 @@ import {
   invoiceMessage,
   readyMessage,
 } from "@/retail/features/orders/whatsapp";
-import { getOrigin, getSettings } from "@/retail/features/settings/queries";
+import { getSettings } from "@/retail/features/settings/queries";
 import {
   formatDate,
   formatInstant,
@@ -47,11 +48,7 @@ export default async function OrderPage({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [order, settings, origin] = await Promise.all([
-    getOrder(id),
-    getSettings(),
-    getOrigin(),
-  ]);
+  const [order, settings] = await Promise.all([getOrder(id), getSettings()]);
   if (!order) notFound();
 
   const money = (n: number) => formatMoney(n, settings.currency);
@@ -76,7 +73,6 @@ export default async function OrderPage({
       total: order.total,
       paid,
       deliveryDate: order.delivery_date,
-      invoiceUrl: `${origin}${pdfUrl}`,
     }),
   );
   const readyLink = whatsappLink(
@@ -147,6 +143,17 @@ export default async function OrderPage({
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
+          {order.status !== "cancelled" && (
+            <Link
+              href={`/retail/orders/${order.id}/edit`}
+              className={cn(
+                buttonVariants({ variant: "outline", size: "lg" }),
+                "rounded-retail-xl",
+              )}
+            >
+              <PencilIcon /> Edit order
+            </Link>
+          )}
           <a
             href={invoiceLink}
             target="_blank"
@@ -183,6 +190,7 @@ export default async function OrderPage({
             status={order.status}
             lensSource={order.lens_source}
             balance={balance}
+            hasPayments={paid > 0}
             currency={settings.currency}
           />
           {order.status === "ready" && (

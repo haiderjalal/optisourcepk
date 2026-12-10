@@ -21,7 +21,6 @@ describe("retail WhatsApp messages", () => {
       total: 5000,
       paid: 2000,
       deliveryDate: null,
-      invoiceUrl: "https://example.test/retail/i/token",
     });
 
     expect(message.split("\n").slice(-3)).toEqual([
@@ -29,6 +28,18 @@ describe("retail WhatsApp messages", () => {
       `Website: ${SHOP_LINKS.website}`,
       `Find us on the map: ${SHOP_LINKS.map}`,
     ]);
+  });
+
+  it("does not include the invoice link", () => {
+    const message = invoiceMessage({
+      ...context,
+      total: 5000,
+      paid: 2000,
+      deliveryDate: null,
+    });
+
+    expect(message).not.toMatch(/https?:\/\/\S*\/retail\/i\//);
+    expect(message).not.toContain("Invoice:");
   });
 
   it("ends the order-ready message with the website and map links", () => {
