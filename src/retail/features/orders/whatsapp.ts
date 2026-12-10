@@ -21,7 +21,6 @@ export function invoiceMessage(
     total: number;
     paid: number;
     deliveryDate: string | null;
-    invoiceUrl: string;
   },
 ): string {
   const money = (n: number) => formatMoney(n, ctx.currency);
@@ -37,8 +36,6 @@ export function invoiceMessage(
     ctx.deliveryDate
       ? `Expected delivery: ${formatDate(ctx.deliveryDate)}`
       : null,
-    "",
-    `Invoice: ${ctx.invoiceUrl}`,
     ...SHOP_LINK_LINES,
   ]
     .filter((line) => line !== null)

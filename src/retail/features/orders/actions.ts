@@ -84,6 +84,23 @@ export async function setOrderStatus(
   return { ok: true, message: "Order updated." };
 }
 
+/**
+ * Delete an order entered by mistake. The database refuses delivered orders and
+ * orders with payments, and returns stock for open orders.
+ */
+export async function deleteOrder(orderId: string): Promise<ActionResult> {
+  const id = z.uuid().safeParse(orderId);
+  if (!id.success) return { ok: false, message: "That order was not found." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("delete_order", { p_order: id.data });
+  if (error) return fromDbError(error, "Unable to delete the order.");
+
+  logger.info("Order deleted", { order_id: id.data });
+  revalidatePath("/retail", "layout");
+  redirect("/retail/orders");
+}
+
 export async function deliverOrder(
   orderId: string,
   method: PaymentMethod,

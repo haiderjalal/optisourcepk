@@ -1,13 +1,17 @@
-import { NextResponse } from "next/server";
+import { after, NextResponse } from "next/server";
 import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { clientKey, rateLimit } from "@/lib/rateLimit";
 import { readJsonBody } from "@/lib/request-body";
 import { inquirySchema } from "@/lib/validations/inquiry";
-import { submitInquiry, type InquiryResult } from "@/services/inquiry.service";
+import {
+  acceptInquiry,
+  notifyInquiry,
+  type AcceptedInquiry,
+} from "@/services/inquiry.service";
 import type { ApiResponse } from "@/types/api";
 
-type Body = ApiResponse<Pick<InquiryResult, "reference">>;
+type Body = ApiResponse<Pick<AcceptedInquiry, "reference">>;
 
 const MAX_BODY_BYTES = 32 * 1024;
 
@@ -73,14 +77,18 @@ export async function POST(request: Request): Promise<NextResponse<Body>> {
   }
 
   try {
-    const result = await submitInquiry(parsed.data);
+    const accepted = acceptInquiry(parsed.data);
+
+    // Delivery runs after the response is sent, so a slow email provider never
+    // holds the visitor's request open. `notifyInquiry` logs its own failures,
+    // and the reference is in the log either way.
+    after(() => notifyInquiry(parsed.data, accepted));
 
     return NextResponse.json({
       success: true,
-      message: result.notified
-        ? "Your inquiry is with our trade desk. We will be in touch within one working day."
-        : "Your inquiry has been recorded. If you do not hear from us within one working day, please call us directly.",
-      data: { reference: result.reference },
+      message:
+        "Your inquiry has been received. We will be in touch within one working day. If you do not hear from us, please call us directly.",
+      data: { reference: accepted.reference },
     });
   } catch (error) {
     logger.error("Inquiry submission failed", {

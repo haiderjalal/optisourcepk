@@ -7,9 +7,18 @@ interface Bucket {
 // or Vercel KV if inquiry volume ever spreads across regions.
 const buckets = new Map<string, Bucket>();
 
+/**
+ * How often expired buckets are dropped. Sweeping on every call would walk the
+ * whole map per request once it grows, which is when a flood of distinct
+ * clients makes calls most frequent.
+ */
+const SWEEP_INTERVAL_MS = 60 * 1000;
+let nextSweepAt = 0;
+
 /** Stop the map growing without bound on a long-lived instance. */
 function sweep(now: number): void {
-  if (buckets.size < 512) return;
+  if (now < nextSweepAt) return;
+  nextSweepAt = now + SWEEP_INTERVAL_MS;
   for (const [key, bucket] of buckets) {
     if (bucket.resetAt <= now) buckets.delete(key);
   }

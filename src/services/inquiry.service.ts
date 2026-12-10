@@ -11,11 +11,10 @@ export interface ResolvedLine {
   unit: string;
 }
 
-export interface InquiryResult {
+/** An inquiry that has been accepted and given its reference, not yet delivered. */
+export interface AcceptedInquiry {
   reference: string;
-  lineCount: number;
-  /** False when notification delivery failed but the inquiry was accepted. */
-  notified: boolean;
+  lines: ResolvedLine[];
 }
 
 /** Human-readable reference the customer can quote on the phone. */
@@ -132,10 +131,9 @@ function buildEmailHtml(
  * Resend is used when `RESEND_API_KEY` is configured; without it the inquiry
  * is logged and still accepted, so a missing key never loses a lead.
  */
-async function notify(
+export async function notifyInquiry(
   payload: InquiryPayload,
-  lines: ResolvedLine[],
-  reference: string,
+  { reference, lines }: AcceptedInquiry,
 ): Promise<boolean> {
   const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.INQUIRY_NOTIFICATION_EMAIL ?? CONTACT.email;
@@ -188,15 +186,13 @@ async function notify(
 }
 
 /**
- * Accept a validated trade inquiry.
+ * Accept a validated trade inquiry and give it a reference.
  *
- * Notification failure does not fail the inquiry: the record is logged with
- * its reference so it can be recovered, and the visitor still gets a
- * confirmation rather than being asked to type everything again.
+ * Synchronous and cheap on purpose: nothing here waits on the network, so the
+ * visitor's response does not depend on the email provider. Delivery happens
+ * afterwards through `notifyInquiry`.
  */
-export async function submitInquiry(
-  payload: InquiryPayload,
-): Promise<InquiryResult> {
+export function acceptInquiry(payload: InquiryPayload): AcceptedInquiry {
   const reference = buildReference();
   const lines = resolveLines(payload);
 
@@ -207,7 +203,5 @@ export async function submitInquiry(
     lineCount: lines.length,
   });
 
-  const notified = await notify(payload, lines, reference);
-
-  return { reference, lineCount: lines.length, notified };
+  return { reference, lines };
 }

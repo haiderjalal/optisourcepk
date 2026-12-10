@@ -1,6 +1,3 @@
-import { SAMPLE_INVOICE } from "@/features/shop/invoice/pdf/sample";
-import { renderInvoicePdf } from "@/features/shop/invoice/pdf/render";
-
 export const dynamic = "force-dynamic";
 
 /**
@@ -22,6 +19,11 @@ export async function GET(): Promise<Response> {
     return new Response("Not found", { status: 404 });
   }
 
+  // Imported after the environment check, so a production hit never pays the
+  // PDF renderer's load cost just to be refused.
+  const { SAMPLE_INVOICE } = await import("@/features/shop/invoice/pdf/sample");
+  const { renderInvoicePdf } =
+    await import("@/features/shop/invoice/pdf/render");
   const pdf = await renderInvoicePdf(SAMPLE_INVOICE);
 
   return new Response(new Uint8Array(pdf), {
