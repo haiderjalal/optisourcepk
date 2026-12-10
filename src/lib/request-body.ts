@@ -63,16 +63,14 @@ export async function readJsonBody(
     return { ok: false, status: 415 };
   }
 
-  const declared = Number(request.headers.get("content-length") ?? 0);
-  if (declared > maxBytes) return { ok: false, status: 413 };
-
-  const text = await request.text();
-  if (new TextEncoder().encode(text).byteLength > maxBytes) {
-    return { ok: false, status: 413 };
-  }
+  // Streams with the size ceiling enforced as it reads. `request.text()` would
+  // buffer the whole body first, so a body that understates its length was
+  // fully held in memory before being measured.
+  const body = await readRawBody(request, maxBytes);
+  if (!body.ok) return { ok: false, status: body.status };
 
   try {
-    return { ok: true, value: JSON.parse(text) as unknown };
+    return { ok: true, value: JSON.parse(body.text) as unknown };
   } catch {
     return { ok: false, status: 400 };
   }

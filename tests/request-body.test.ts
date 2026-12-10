@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { readRawBody } from "@/lib/request-body";
+import { readJsonBody, readRawBody } from "@/lib/request-body";
 
 /** A request whose body is a stream of the given chunks, with no declared length. */
 function streamedRequest(chunks: string[]): Request {
@@ -65,5 +65,96 @@ describe("readRawBody", () => {
     } as unknown as Request;
 
     expect(await readRawBody(request, 1024)).toEqual({ ok: true, text: "" });
+  });
+});
+
+describe("readJsonBody", () => {
+  it("parses a JSON body within the limit", async () => {
+    const request = new Request("https://example.test/api/inquiries", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: '{"contactName":"Ayesha"}',
+    });
+
+    expect(await readJsonBody(request, 1024)).toEqual({
+      ok: true,
+      value: { contactName: "Ayesha" },
+    });
+  });
+
+  it("refuses a request that is not declared as JSON", async () => {
+    const request = new Request("https://example.test/api/inquiries", {
+      method: "POST",
+      headers: { "content-type": "text/plain" },
+      body: "{}",
+    });
+
+    expect(await readJsonBody(request, 1024)).toEqual({
+      ok: false,
+      status: 415,
+    });
+  });
+
+  it("returns 400 for a body that is not valid JSON", async () => {
+    const request = new Request("https://example.test/api/inquiries", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: "{not json",
+    });
+
+    expect(await readJsonBody(request, 1024)).toEqual({
+      ok: false,
+      status: 400,
+    });
+  });
+
+  it("refuses from the declared length alone when it is too large", async () => {
+    const request = {
+      headers: new Headers({
+        "content-type": "application/json",
+        "content-length": "5000000",
+      }),
+      body: null,
+    } as unknown as Request;
+
+    expect(await readJsonBody(request, 1024)).toEqual({
+      ok: false,
+      status: 413,
+    });
+  });
+
+  it("stops reading a streamed body once it passes the limit", async () => {
+    const encoder = new TextEncoder();
+    const chunks = ["aaaaaa", "bbbbbb", "cccccc", "dddddd"];
+    let pulled = 0;
+    let cancelled = false;
+
+    const body = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        if (pulled === chunks.length) {
+          controller.close();
+          return;
+        }
+        controller.enqueue(encoder.encode(chunks[pulled]));
+        pulled += 1;
+      },
+      cancel() {
+        cancelled = true;
+      },
+    });
+
+    const request = new Request("https://example.test/api/inquiries", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body,
+      duplex: "half",
+    } as RequestInit);
+
+    expect(await readJsonBody(request, 10)).toEqual({
+      ok: false,
+      status: 413,
+    });
+    expect(cancelled).toBe(true);
+    expect(pulled).toBeLessThan(chunks.length);
   });
 });

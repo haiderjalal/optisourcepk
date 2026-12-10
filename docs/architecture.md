@@ -143,16 +143,23 @@ POST /api/inquiries
    ├─ honeypot            accepted silently, never processed
    │
    ▼
-submitInquiry()  (services/inquiry.service.ts)
+acceptInquiry()  (services/inquiry.service.ts)
    ├─ mint a reference (OSP-YYYYMM-XXXXX)
    ├─ resolve lines against the catalogue
-   ├─ log the event (structured, no personal data)
-   └─ notify via Resend — failure does NOT fail the inquiry
+   └─ log the event (structured, no personal data)
+
+response 200 with the reference                ← returned immediately
+
+after() → notifyInquiry()  (services/inquiry.service.ts)
+   └─ send via Resend — failure is logged with the reference
 ```
 
-Notification failure is deliberately non-fatal. The inquiry is logged with
-its reference so it can be recovered, and the visitor is told to call if they
-do not hear back — rather than being asked to retype everything.
+Delivery runs after the response with Next's `after()`, so a slow or failing
+email provider never delays the visitor. The trade-off: a failed send is logged
+but not retried, and nothing else persists the inquiry. The visitor is told to
+call if they do not hear back, rather than being asked to retype everything.
+Durable storage (a Supabase table with retry) is the next step if inquiry
+volume or loss risk grows.
 
 ### Known ceilings
 

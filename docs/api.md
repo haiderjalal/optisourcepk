@@ -7,7 +7,7 @@ Every handler returns the same envelope (`src/types/api.ts`):
   success: boolean;
   message: string;
   data?: T;
-  errors?: Record<string, string[]>;   // field name -> messages
+  errors?: Record<string, string[]>;   // field name -> messages.
 }
 ```
 
@@ -64,9 +64,10 @@ this handler.
 A submission that trips the honeypot returns `200` with a normal success
 message and is never processed — the bot learns nothing from the response.
 
-Notification failure still returns `200`, with a message telling the visitor
-to call if they do not hear back within one working day. The submission is
-logged with its reference either way.
+Delivery to the sales inbox happens after the response is sent, so the
+response never waits on the email provider. The `200` message therefore does
+not promise delivery; it tells the visitor to call if they do not hear back
+within one working day. A failed delivery is logged with the reference.
 
 ### Rate limit
 
