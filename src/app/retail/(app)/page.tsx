@@ -3,6 +3,7 @@ import Link from "next/link";
 import {
   ArrowRightIcon,
   BoxesIcon,
+  HeartHandshakeIcon,
   PlusIcon,
   ReceiptIcon,
   SearchIcon,
@@ -14,20 +15,30 @@ import { CountUp } from "@/retail/components/shared/CountUp";
 import { EmptyState } from "@/retail/components/shared/EmptyState";
 import { ITEM_CATEGORIES } from "@/retail/constants/app";
 import { getLowStock } from "@/retail/features/inventory/queries";
+import { FollowUpActions } from "@/retail/features/orders/components/FollowUpActions";
 import { OrderRows } from "@/retail/features/orders/components/OrderRows";
 import {
   getOutstandingBalance,
+  listFollowUpsDue,
   listOrders,
 } from "@/retail/features/orders/queries";
+import { followUpMessage } from "@/retail/features/orders/whatsapp";
 import { MonthChart } from "@/retail/features/reports/components/MonthChart";
 import { getDailyTotals, sumTotals } from "@/retail/features/reports/queries";
 import { getSettings } from "@/retail/features/settings/queries";
-import { formatMoney, monthRange, todayIn } from "@/retail/lib/format";
+import {
+  formatInstant,
+  formatMoney,
+  monthRange,
+  todayIn,
+  whatsappLink,
+} from "@/retail/lib/format";
 import { cn } from "@/retail/lib/utils";
 
 export const metadata: Metadata = { title: "Today" };
 
 const OPEN_ON_DASHBOARD = 8;
+const FOLLOW_UPS_ON_DASHBOARD = 8;
 
 interface QuickAction {
   href: string;
@@ -85,11 +96,12 @@ export default async function DashboardPage() {
   const today = todayIn(settings.timezone);
   const { start, end } = monthRange(today.slice(0, 7));
 
-  const [month, open, outstanding, lowStock] = await Promise.all([
+  const [month, open, outstanding, lowStock, followUps] = await Promise.all([
     getDailyTotals(start, end),
     listOrders({ status: "open", today }),
     getOutstandingBalance(),
     getLowStock(),
+    listFollowUpsDue(),
   ]);
 
   const todayTotals = month.find((d) => d.day === today) ?? {
@@ -268,6 +280,60 @@ export default async function DashboardPage() {
         </section>
 
         <div className="space-y-5">
+          {followUps.length > 0 && (
+            <section
+              aria-labelledby="follow-ups-heading"
+              className="card-surface p-5 sm:p-6"
+            >
+              <div className="mb-3">
+                <h2
+                  id="follow-ups-heading"
+                  className="flex items-center gap-2 text-lg font-semibold"
+                >
+                  <HeartHandshakeIcon className="text-retail-success size-4" />{" "}
+                  Follow-ups due
+                  <span className="text-retail-muted-foreground text-sm font-normal">
+                    ({followUps.length})
+                  </span>
+                </h2>
+                <p className="text-retail-muted-foreground text-sm">
+                  Ask delivered customers if their new glasses are comfortable
+                </p>
+              </div>
+              <ul className="divide-y text-sm">
+                {followUps.slice(0, FOLLOW_UPS_ON_DASHBOARD).map((order) => (
+                  <li key={order.id} className="space-y-2 py-3">
+                    <Link
+                      href={`/retail/orders/${order.id}`}
+                      className="block min-w-0 underline-offset-4 hover:underline"
+                    >
+                      <span className="font-medium">{order.customer.name}</span>
+                      <span className="text-retail-muted-foreground ml-2 text-xs">
+                        #{order.order_no} · delivered{" "}
+                        {formatInstant(order.delivered_at, settings.timezone)}
+                      </span>
+                    </Link>
+                    <FollowUpActions
+                      orderId={order.id}
+                      size="default"
+                      whatsappLink={whatsappLink(
+                        order.customer.phone,
+                        settings.country_code,
+                        followUpMessage({
+                          shopName: settings.shop_name,
+                          shopPhone: settings.phone,
+                          currency: settings.currency,
+                          customerName: order.customer.name,
+                          orderNo: order.order_no,
+                        }),
+                      )}
+                    />
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
           <section
             aria-labelledby="month-heading"
             className="card-surface p-5 sm:p-6"

@@ -40,8 +40,20 @@ export const EXPENSE_CATEGORIES = [
 
 export const PAGE_SIZE = 30;
 
-/** Sent at the end of every WhatsApp message that shares a customer's order. */
+/**
+ * Sent at the end of every WhatsApp message to a customer.
+ *
+ * `review` opens the shop on Google Maps, where the customer can write a review.
+ * For a link that opens the review box directly, paste the "Ask for reviews"
+ * link from the Google Business Profile here instead.
+ */
 export const SHOP_LINKS = {
   website: "https://www.optisourcepk.com/",
-  map: "https://maps.app.goo.gl/sQ5xRbBJwMxUy4es8",
+  review: "https://maps.app.goo.gl/sQ5xRbBJwMxUy4es8",
 } as const;
+
+/** A follow-up is offered this many days after delivery, and again after each one sent. */
+export const FOLLOW_UP_EVERY_DAYS = 15;
+
+/** Follow-ups stop being suggested this long after delivery (about six check-ins). */
+export const FOLLOW_UP_FOR_DAYS = 90;

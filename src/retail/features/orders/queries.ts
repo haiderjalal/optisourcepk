@@ -2,6 +2,10 @@ import { PAGE_SIZE } from "@/retail/constants/app";
 import { digitsOnly, toSearchTerm } from "@/retail/lib/format";
 import { logger } from "@/retail/lib/logger";
 import { createClient } from "@/retail/lib/supabase/server";
+import {
+  followUpSchedule,
+  followUpWindowStart,
+} from "@/retail/features/orders/followUp";
 
 import type { CustomerMatch } from "@/retail/features/orders/actions";
 import type {
@@ -163,6 +167,58 @@ export async function getOutstandingBalance(): Promise<{
     amount: (data ?? []).reduce((sum, r) => sum + Number(r.balance), 0),
     orders: data?.length ?? 0,
   };
+}
+
+/** When the last follow-up was sent on a delivered order. Null if none, or before migration 0008. */
+export async function getFollowUpSentAt(
+  orderId: string,
+): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("orders")
+    .select("follow_up_sent_at")
+    .eq("id", orderId)
+    .maybeSingle();
+  if (error) {
+    logger.error("Failed to load follow-up", { code: error.code });
+    return null;
+  }
+  return (data?.follow_up_sent_at as string | null) ?? null;
+}
+
+export interface FollowUpDue {
+  id: string;
+  order_no: number;
+  delivered_at: string;
+  follow_up_sent_at: string | null;
+  customer: { name: string; phone: string };
+}
+
+/**
+ * Delivered orders whose after-delivery follow-up is due, oldest first.
+ * Returns none (and logs) if the database has not had migration 0008 yet,
+ * so the dashboard still loads.
+ */
+export async function listFollowUpsDue(
+  now: Date = new Date(),
+): Promise<FollowUpDue[]> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("orders")
+    .select(
+      "id, order_no, delivered_at, follow_up_sent_at, customer:customers(name, phone)",
+    )
+    .eq("status", "delivered")
+    .gte("delivered_at", followUpWindowStart(now).toISOString())
+    .order("delivered_at", { ascending: true })
+    .limit(500);
+  if (error) {
+    logger.error("Failed to load follow-ups", { code: error.code });
+    return [];
+  }
+  return ((data ?? []) as unknown as FollowUpDue[]).filter(
+    (o) => followUpSchedule(o.delivered_at, o.follow_up_sent_at, now).due,
+  );
 }
 
 export interface CustomerOrder {
