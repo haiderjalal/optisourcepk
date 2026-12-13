@@ -13,7 +13,7 @@ interface MessageContext {
 const SHOP_LINK_LINES = [
   "",
   `Website: ${SHOP_LINKS.website}`,
-  `Please give us a review on Google Maps: ${SHOP_LINKS.review}`,
+  `Share your review on Google Maps here: ${SHOP_LINKS.review}`,
 ];
 
 function compose(lines: (string | null)[]): string {
@@ -47,17 +47,13 @@ export function invoiceMessage(
   ]);
 }
 
-/** Sent when the order is marked ready for pickup. */
-export function readyMessage(
-  ctx: MessageContext & { balance: number },
-): string {
+/** Sent when the order is marked ready for pickup. No money: that is settled at the counter. */
+export function readyMessage(ctx: MessageContext): string {
   return compose([
-    `Dear ${ctx.customerName},`,
+    "Dear Customer,",
     "",
-    `Good news! Your glasses are ready now (order #${ctx.orderNo}), and you can pick them up from ${ctx.shopName} at your convenience.`,
-    ctx.balance > 0
-      ? `Balance due: ${formatMoney(ctx.balance, ctx.currency)}`
-      : null,
+    `Your glasses are ready! (Order #${ctx.orderNo})`,
+    `You can pick them up from ${ctx.shopName} at your convenience.`,
     ctx.shopPhone ? `Call us: ${ctx.shopPhone}` : null,
     "",
     `Thank you for choosing ${ctx.shopName}. We look forward to seeing you!`,
@@ -68,10 +64,10 @@ export function readyMessage(
 /** Sent after delivery to check that the new glasses are comfortable. */
 export function followUpMessage(ctx: MessageContext): string {
   return compose([
-    `Dear ${ctx.customerName},`,
+    "Dear Customer,",
     "",
-    `We hope you are enjoying your new glasses from ${ctx.shopName} (order #${ctx.orderNo}). Are they fine and comfortable?`,
-    "If they feel loose or tight, or you notice any discomfort, please feel free to contact us or visit the shop. We will be happy to help.",
+    `We hope your new glasses from ${ctx.shopName} (Order #${ctx.orderNo}) are fine and comfortable.`,
+    "If you have any issues, such as the frame feeling loose or tight, or any discomfort, please do contact us or visit the shop. We will be happy to help.",
     ctx.shopPhone ? `Call us: ${ctx.shopPhone}` : null,
     "",
     "Your eyes and your comfort matter to us.",
