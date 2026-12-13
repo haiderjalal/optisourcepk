@@ -20,6 +20,8 @@ export function StatusTrack({
       ? ["pending", "at_lab", "ready", "delivered"]
       : ["pending", "ready", "delivered"];
   const current = steps.indexOf(status);
+  // Delivered is the end of the track: every step, the last one included, is done.
+  const finished = status === "delivered";
   // The line runs from the centre of the first step to the centre of the last.
   const inset = 50 / steps.length;
   const span = 100 - 2 * inset;
@@ -43,13 +45,13 @@ export function StatusTrack({
         }}
       />
       {steps.map((step, i) => {
-        const done = i < current;
-        const active = i === current;
+        const done = i < current || (finished && i === current);
+        const active = i === current && !finished;
         return (
           <li
             key={step}
             className="relative flex flex-col items-center gap-2 text-center"
-            aria-current={active ? "step" : undefined}
+            aria-current={i === current ? "step" : undefined}
           >
             <span
               className={cn(
@@ -65,7 +67,7 @@ export function StatusTrack({
             <span
               className={cn(
                 "text-xs font-medium sm:text-sm",
-                active
+                active || (finished && i === current)
                   ? "text-retail-foreground"
                   : "text-retail-muted-foreground",
               )}
