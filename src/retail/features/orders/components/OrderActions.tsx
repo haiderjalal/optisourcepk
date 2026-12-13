@@ -6,6 +6,7 @@ import {
   CheckCheckIcon,
   FlaskConicalIcon,
   Loader2Icon,
+  MessageCircleIcon,
   PackageCheckIcon,
   Trash2Icon,
   WalletIcon,
@@ -13,7 +14,7 @@ import {
 import { toast } from "sonner";
 
 import { Segmented } from "@/retail/components/shared/Segmented";
-import { Button } from "@/retail/components/ui/button";
+import { Button, buttonVariants } from "@/retail/components/ui/button";
 import {
   Dialog,
   DialogClose,
@@ -33,6 +34,7 @@ import {
   setOrderStatus,
 } from "@/retail/features/orders/actions";
 import { formatMoney } from "@/retail/lib/format";
+import { cn } from "@/retail/lib/utils";
 
 import type {
   ActionResult,
@@ -53,9 +55,13 @@ interface OrderActionsProps {
   /** Any payment on the order. Once money is recorded the order can only be cancelled. */
   hasPayments: boolean;
   currency: string;
+  /** wa.me link carrying the "your glasses are ready" message. */
+  readyWhatsAppLink: string;
+  customerName: string;
 }
 
-type Dialogs = "deliver" | "payment" | "cancel" | "delete" | null;
+type Dialogs =
+  "deliver" | "payment" | "cancel" | "delete" | "ready-notify" | null;
 
 export function OrderActions({
   orderId,
@@ -64,6 +70,8 @@ export function OrderActions({
   balance,
   hasPayments,
   currency,
+  readyWhatsAppLink,
+  customerName,
 }: OrderActionsProps) {
   const [dialog, setDialog] = useState<Dialogs>(null);
   const [method, setMethod] = useState<PaymentMethod>("cash");
@@ -74,12 +82,13 @@ export function OrderActions({
   const run = (
     action: () => Promise<ActionResult<unknown>>,
     success?: string,
+    then: Dialogs = null,
   ) =>
     start(async () => {
       const result = await action();
       if (result.ok) {
         toast.success(success ?? result.message);
-        setDialog(null);
+        setDialog(then);
       } else {
         toast.error(result.message);
       }
@@ -106,6 +115,8 @@ export function OrderActions({
               run(
                 () => setOrderStatus(orderId, "ready"),
                 "Marked ready for pickup.",
+                // Offer the WhatsApp message straight away.
+                "ready-notify",
               ),
           }
         : status === "ready"
@@ -221,6 +232,36 @@ export function OrderActions({
                 ? `Collect ${money(balance)} & deliver`
                 : "Mark delivered"}
             </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog
+        open={dialog === "ready-notify"}
+        onOpenChange={(o) => setDialog(o ? "ready-notify" : null)}
+      >
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>Let {customerName} know?</DialogTitle>
+            <DialogDescription>
+              The order is ready for pickup. Send the customer a WhatsApp
+              message saying their glasses are ready, with the shop&apos;s
+              website and review link.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <DialogClose render={<Button variant="outline" />}>
+              Not now
+            </DialogClose>
+            <a
+              href={readyWhatsAppLink}
+              target="_blank"
+              rel="noopener noreferrer"
+              onClick={() => setDialog(null)}
+              className={cn(buttonVariants(), "glint")}
+            >
+              <MessageCircleIcon /> Send on WhatsApp
+            </a>
           </DialogFooter>
         </DialogContent>
       </Dialog>

@@ -15,11 +15,14 @@ import { StatusBadge } from "@/retail/components/shared/StatusBadge";
 import { buttonVariants } from "@/retail/components/ui/button";
 import { PAYMENT_METHODS } from "@/retail/constants/app";
 import { DueLabel } from "@/retail/features/orders/components/DueLabel";
+import { FollowUpActions } from "@/retail/features/orders/components/FollowUpActions";
+import { followUpSchedule } from "@/retail/features/orders/followUp";
 import { OrderActions } from "@/retail/features/orders/components/OrderActions";
 import { RxView } from "@/retail/features/orders/components/RxView";
 import { StatusTrack } from "@/retail/features/orders/components/StatusTrack";
-import { getOrder } from "@/retail/features/orders/queries";
+import { getFollowUpSentAt, getOrder } from "@/retail/features/orders/queries";
 import {
+  followUpMessage,
   invoiceMessage,
   readyMessage,
 } from "@/retail/features/orders/whatsapp";
@@ -48,7 +51,11 @@ export default async function OrderPage({
   const [{ id }, query] = await Promise.all([params, searchParams]);
   if (!z.uuid().safeParse(id).success) notFound();
 
-  const [order, settings] = await Promise.all([getOrder(id), getSettings()]);
+  const [order, settings, followUpSentAt] = await Promise.all([
+    getOrder(id),
+    getSettings(),
+    getFollowUpSentAt(id),
+  ]);
   if (!order) notFound();
 
   const money = (n: number) => formatMoney(n, settings.currency);
@@ -80,6 +87,15 @@ export default async function OrderPage({
     settings.country_code,
     readyMessage({ ...context, balance }),
   );
+  const followUpLink = whatsappLink(
+    order.customer.phone,
+    settings.country_code,
+    followUpMessage(context),
+  );
+  const followUp =
+    order.status === "delivered"
+      ? followUpSchedule(order.delivered_at, followUpSentAt)
+      : null;
 
   return (
     <div className="space-y-5">
@@ -192,6 +208,8 @@ export default async function OrderPage({
             balance={balance}
             hasPayments={paid > 0}
             currency={settings.currency}
+            readyWhatsAppLink={readyLink}
+            customerName={order.customer.name.split(" ")[0]}
           />
           {order.status === "ready" && (
             <a
@@ -206,6 +224,34 @@ export default async function OrderPage({
           )}
         </div>
       </section>
+
+      {followUp && (
+        <section
+          aria-labelledby="follow-up-heading"
+          className={cn(
+            "card-surface flex flex-wrap items-center justify-between gap-4 p-5 sm:p-6",
+            followUp.due && "border-retail-success/40",
+          )}
+        >
+          <div className="min-w-0">
+            <h2 id="follow-up-heading" className="text-lg font-semibold">
+              {followUp.due ? "Follow-up due" : "After-delivery follow-up"}
+            </h2>
+            <p className="text-retail-muted-foreground text-sm">
+              {followUp.due
+                ? `Ask ${order.customer.name.split(" ")[0]} if the new glasses are comfortable.`
+                : followUp.daysUntil !== null
+                  ? `Next check-in in ${followUp.daysUntil} day${followUp.daysUntil === 1 ? "" : "s"}${followUpSentAt ? ` · last sent ${formatInstant(followUpSentAt, settings.timezone)}` : ""}. You can send one now too.`
+                  : `Follow-ups are finished for this order${followUpSentAt ? ` · last sent ${formatInstant(followUpSentAt, settings.timezone)}` : ""}.`}
+            </p>
+          </div>
+          <FollowUpActions
+            orderId={order.id}
+            whatsappLink={followUpLink}
+            allowSkip={followUp.due}
+          />
+        </section>
+      )}
 
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
         <div className="stagger min-w-0 space-y-5">
