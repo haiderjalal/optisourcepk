@@ -19,7 +19,7 @@ const context = {
 const LINK_LINES = [
   "",
   `Website: ${SHOP_LINKS.website}`,
-  `Please give us a review on Google Maps: ${SHOP_LINKS.review}`,
+  `Share your review on Google Maps here: ${SHOP_LINKS.review}`,
 ];
 
 describe("retail WhatsApp messages", () => {
@@ -48,19 +48,21 @@ describe("retail WhatsApp messages", () => {
   });
 
   it("tells the customer the glasses are ready, with website and review", () => {
-    const message = readyMessage({ ...context, balance: 500 });
+    const message = readyMessage(context);
 
-    expect(message.startsWith("Dear Ali,")).toBe(true);
-    expect(message).toContain("Your glasses are ready now");
+    expect(message.startsWith("Dear Customer,")).toBe(true);
+    expect(message).toContain("Your glasses are ready! (Order #42)");
     expect(message).toContain("at your convenience");
-    expect(message).toContain("Balance due: Rs 500");
+    expect(message).not.toMatch(/balance|Rs /i);
     expect(message.split("\n").slice(-3)).toEqual(LINK_LINES);
   });
 
   it("asks after delivery whether the glasses are comfortable", () => {
     const message = followUpMessage(context);
 
-    expect(message.startsWith("Dear Ali,")).toBe(true);
+    expect(message.startsWith("Dear Customer,")).toBe(true);
+    expect(message).toContain("Order #42");
+    expect(message).toContain("please do contact us");
     expect(message).toContain("comfortable");
     expect(message).toContain("loose or tight");
     expect(message).toContain("Call us: 0300-1234567");

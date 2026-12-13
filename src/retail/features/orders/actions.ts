@@ -121,6 +121,24 @@ export async function deliverOrder(
   return { ok: true, message: "Delivered.", data: Number(data) };
 }
 
+/**
+ * Record that the after-delivery follow-up was sent (or skipped), so it leaves
+ * the due list until the next one falls due.
+ */
+export async function markFollowUpSent(orderId: string): Promise<ActionResult> {
+  const id = z.uuid().safeParse(orderId);
+  if (!id.success) return { ok: false, message: "That order was not found." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.rpc("mark_follow_up_sent", {
+    p_order: id.data,
+  });
+  if (error) return fromDbError(error, "Unable to record the follow-up.");
+
+  revalidatePath("/retail", "layout");
+  return { ok: true, message: "Follow-up recorded." };
+}
+
 export async function addPayment(input: {
   order_id: string;
   amount: string;
