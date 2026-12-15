@@ -6,8 +6,9 @@ import { EmptyState } from "@/retail/components/shared/EmptyState";
 import { PageHeader } from "@/retail/components/shared/PageHeader";
 import { buttonVariants } from "@/retail/components/ui/button";
 import { Input } from "@/retail/components/ui/input";
+import { FollowUpDueList } from "@/retail/features/orders/components/FollowUpDueList";
 import { OrderRows } from "@/retail/features/orders/components/OrderRows";
-import { listOrders } from "@/retail/features/orders/queries";
+import { listFollowUpsDue, listOrders } from "@/retail/features/orders/queries";
 import { getSettings } from "@/retail/features/settings/queries";
 import { todayIn } from "@/retail/lib/format";
 import { cn } from "@/retail/lib/utils";
@@ -55,6 +56,9 @@ export default async function OrdersPage({
     page,
     today,
   });
+  // The follow-up list shows on the plain "All" page only, not while searching or paging.
+  const followUps =
+    filter === "all" && !q && page === 1 ? await listFollowUpsDue() : [];
 
   const href = (next: { status?: Filter; page?: number }) => {
     const sp = new URLSearchParams();
@@ -116,6 +120,15 @@ export default async function OrdersPage({
           ))}
         </nav>
       </div>
+
+      <FollowUpDueList
+        orders={followUps}
+        shopName={settings.shop_name}
+        shopPhone={settings.phone}
+        currency={settings.currency}
+        countryCode={settings.country_code}
+        timezone={settings.timezone}
+      />
 
       <section className="card-surface overflow-hidden">
         {rows.length ? (
