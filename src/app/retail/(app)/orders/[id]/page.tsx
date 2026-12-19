@@ -16,7 +16,6 @@ import { buttonVariants } from "@/retail/components/ui/button";
 import { PAYMENT_METHODS } from "@/retail/constants/app";
 import { DueLabel } from "@/retail/features/orders/components/DueLabel";
 import { FollowUpActions } from "@/retail/features/orders/components/FollowUpActions";
-import { InvoicePdfWhatsAppButton } from "@/retail/features/orders/components/InvoicePdfWhatsAppButton";
 import { followUpSchedule } from "@/retail/features/orders/followUp";
 import { OrderActions } from "@/retail/features/orders/components/OrderActions";
 import { RxView } from "@/retail/features/orders/components/RxView";
@@ -73,21 +72,20 @@ export default async function OrderPage({
     customerName: order.customer.name,
     orderNo: order.order_no,
   };
-  const invoiceText = invoiceMessage({
-    ...context,
-    total: order.total,
-    paid,
-    deliveryDate: order.delivery_date,
-  });
   const invoiceLink = whatsappLink(
     order.customer.phone,
     settings.country_code,
-    invoiceText,
+    invoiceMessage({
+      ...context,
+      total: order.total,
+      paid,
+      deliveryDate: order.delivery_date,
+    }),
   );
   const readyLink = whatsappLink(
     order.customer.phone,
     settings.country_code,
-    readyMessage(context),
+    readyMessage({ ...context, balance }),
   );
   const followUpLink = whatsappLink(
     order.customer.phone,
@@ -124,12 +122,6 @@ export default async function OrderPage({
             >
               <MessageCircleIcon /> Send invoice on WhatsApp
             </a>
-            <InvoicePdfWhatsAppButton
-              pdfUrl={pdfUrl}
-              orderNo={order.order_no}
-              message={invoiceText}
-              whatsappLink={invoiceLink}
-            />
             {order.status !== "cancelled" && (
               <Link
                 href={`/retail/orders/${order.id}/edit`}
@@ -189,12 +181,6 @@ export default async function OrderPage({
           >
             <MessageCircleIcon /> WhatsApp invoice
           </a>
-          <InvoicePdfWhatsAppButton
-            pdfUrl={pdfUrl}
-            orderNo={order.order_no}
-            message={invoiceText}
-            whatsappLink={invoiceLink}
-          />
           <a
             href={pdfUrl}
             target="_blank"
