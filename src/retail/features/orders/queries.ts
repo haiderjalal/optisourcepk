@@ -2,6 +2,7 @@ import { PAGE_SIZE } from "@/retail/constants/app";
 import { digitsOnly, toSearchTerm } from "@/retail/lib/format";
 import { logger } from "@/retail/lib/logger";
 import { createClient } from "@/retail/lib/supabase/server";
+
 import {
   followUpSchedule,
   followUpWindowStart,
@@ -184,6 +185,42 @@ export async function getFollowUpSentAt(
     return null;
   }
   return (data?.follow_up_sent_at as string | null) ?? null;
+}
+
+export interface OrderFollowUpDates {
+  delivered_at: string | null;
+  follow_up_sent_at: string | null;
+}
+
+/**
+ * Delivery and follow-up dates for the given orders, keyed by order id. The
+ * order list view does not carry these, so the list reads them here. Returns
+ * an empty map (and logs) if the database has not had migration 0008 yet, so
+ * the orders list still loads.
+ */
+export async function getFollowUpDates(
+  orderIds: string[],
+): Promise<Map<string, OrderFollowUpDates>> {
+  if (orderIds.length === 0) return new Map();
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("orders")
+    .select("id, delivered_at, follow_up_sent_at")
+    .in("id", orderIds);
+  if (error) {
+    logger.error("Failed to load follow-up dates", { code: error.code });
+    return new Map();
+  }
+  return new Map(
+    (data ?? []).map((o) => [
+      o.id as string,
+      {
+        delivered_at: (o.delivered_at as string | null) ?? null,
+        follow_up_sent_at: (o.follow_up_sent_at as string | null) ?? null,
+      },
+    ]),
+  );
 }
 
 export interface FollowUpDue {

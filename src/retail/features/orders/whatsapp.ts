@@ -13,7 +13,7 @@ interface MessageContext {
 const SHOP_LINK_LINES = [
   "",
   `Website: ${SHOP_LINKS.website}`,
-  `Share your review on Google Maps here: ${SHOP_LINKS.review}`,
+  `Please give us a review on Google Maps: ${SHOP_LINKS.review}`,
 ];
 
 function compose(lines: (string | null)[]): string {
@@ -47,13 +47,17 @@ export function invoiceMessage(
   ]);
 }
 
-/** Sent when the order is marked ready for pickup. No money: that is settled at the counter. */
-export function readyMessage(ctx: MessageContext): string {
+/** Sent when the order is marked ready for pickup. */
+export function readyMessage(
+  ctx: MessageContext & { balance: number },
+): string {
   return compose([
-    "Dear Customer,",
+    `Dear ${ctx.customerName},`,
     "",
-    `Your glasses are ready! (Order #${ctx.orderNo})`,
-    `You can pick them up from ${ctx.shopName} at your convenience.`,
+    `Good news! Your glasses are ready now (order #${ctx.orderNo}), and you can pick them up from ${ctx.shopName} at your convenience.`,
+    ctx.balance > 0
+      ? `Balance due: ${formatMoney(ctx.balance, ctx.currency)}`
+      : null,
     ctx.shopPhone ? `Call us: ${ctx.shopPhone}` : null,
     "",
     `Thank you for choosing ${ctx.shopName}. We look forward to seeing you!`,
@@ -61,15 +65,24 @@ export function readyMessage(ctx: MessageContext): string {
   ]);
 }
 
-/** Sent after delivery to check that the new glasses are comfortable. */
+/**
+ * Sent after delivery to check that the new glasses are comfortable.
+ * Each sentence sits on its own line with a blank line after it, so the
+ * message reads cleanly in WhatsApp.
+ */
 export function followUpMessage(ctx: MessageContext): string {
   return compose([
-    "Dear Customer,",
+    `Dear ${ctx.customerName},`,
     "",
-    `We hope your new glasses from ${ctx.shopName} (Order #${ctx.orderNo}) are fine and comfortable.`,
-    "If you have any issues, such as the frame feeling loose or tight, or any discomfort, please do contact us or visit the shop. We will be happy to help.",
-    ctx.shopPhone ? `Call us: ${ctx.shopPhone}` : null,
+    `We hope you are enjoying your new glasses from ${ctx.shopName} (order #${ctx.orderNo}).`,
     "",
+    "Are they fine and comfortable?",
+    "",
+    "If they feel loose or tight, or you notice any discomfort, please feel free to contact us or visit the shop.",
+    "",
+    "We will be happy to help.",
+    "",
+    ...(ctx.shopPhone ? [`Call us: ${ctx.shopPhone}`, ""] : []),
     "Your eyes and your comfort matter to us.",
     ...SHOP_LINK_LINES,
   ]);
