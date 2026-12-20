@@ -67,6 +67,30 @@ function getSpeechConstructor(): SpeechConstructor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+/** Works out why the browser refused the microphone, so the message says what to change. */
+async function explainBlocked(): Promise<string> {
+  if (!window.isSecureContext) {
+    return "Voice entry only works on a secure address (https://, or localhost). Open the app on its https:// address.";
+  }
+  if (window.self !== window.top) {
+    return "This page is shown inside another page, which blocks the microphone. Open the app in its own browser tab.";
+  }
+  let state: PermissionState | "unknown" = "unknown";
+  try {
+    state = (
+      await navigator.permissions.query({
+        name: "microphone" as PermissionName,
+      })
+    ).state;
+  } catch {
+    // Some browsers do not expose the microphone permission; keep "unknown".
+  }
+  if (state === "denied") {
+    return "The microphone is blocked for this site. Click the lock icon in the address bar, set Microphone to Allow, then reload this page.";
+  }
+  return "Chrome cannot use the microphone. Check Windows (Settings → Privacy & security → Microphone) or macOS (System Settings → Privacy & Security → Microphone) allows Chrome, then reload this page.";
+}
+
 /** Writes the parsed values into the form, adding item lines if a value needs one. */
 function applyEntries(form: Form, entries: VoiceFillEntry[]) {
   const itemIndexes = entries.flatMap((e) => {
@@ -170,11 +194,13 @@ export function VoiceOrderPanel({
       if (event.error === "no-speech" || event.error === "aborted") return;
       keepListening.current = false;
       setListening(false);
-      toast.error(
-        event.error === "not-allowed"
-          ? "Microphone access is blocked. Allow it in the browser settings."
-          : `Voice entry stopped: ${event.error}.`,
-      );
+      if (event.error === "not-allowed") {
+        void explainBlocked().then((message) =>
+          toast.error(message, { duration: 15000 }),
+        );
+      } else {
+        toast.error(`Voice entry stopped: ${event.error}.`);
+      }
     };
 
     // Browsers end a session after a pause; restart it while the user still wants to talk.
