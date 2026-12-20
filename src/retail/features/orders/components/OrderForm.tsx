@@ -17,6 +17,7 @@ import {
 } from "@/retail/features/orders/components/ItemLines";
 import { OrderSummary } from "@/retail/features/orders/components/OrderSummary";
 import { RxCard } from "@/retail/features/orders/components/RxCard";
+import { VoiceOrderPanel } from "@/retail/features/orders/components/VoiceOrderPanel";
 import { EMPTY_EYE, eyeToForm } from "@/retail/features/orders/orderFormValues";
 import { addDays } from "@/retail/lib/format";
 import {
@@ -137,6 +138,7 @@ export function OrderForm({
       className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem] xl:grid-cols-[minmax(0,1fr)_24rem]"
     >
       <div className="stagger min-w-0 space-y-5">
+        <VoiceOrderPanel form={form} today={today} />
         <CustomerFields
           form={form}
           returning={returning}
