@@ -35,6 +35,14 @@ const LANGUAGES: { value: Lang; label: string }[] = [
 const EXAMPLE =
   "power minus 2.75 and minus 1.75, excess 250, addition plus 1, prescribed by Dr Ahmed, checked by Ali, delivery 3 days, lens stock";
 
+/** Friendly text for the errors a recogniser can report. */
+const VOICE_ERRORS: Record<string, string> = {
+  network: "Voice entry needs an internet connection. Check it and try again.",
+  "audio-capture": "No microphone was found on this device.",
+};
+const VOICE_ERROR_FALLBACK =
+  "Voice entry stopped. Press Start speaking to try again.";
+
 // The browser speech API is not in every TypeScript DOM lib, so it is typed here.
 interface SpeechResultItem {
   isFinal: boolean;
@@ -59,6 +67,7 @@ type SpeechConstructor = new () => SpeechRecognitionLike;
 
 const noopSubscribe = () => () => {};
 
+/** Chrome and Edge expose `webkitSpeechRecognition`; Safari does too. */
 function getSpeechConstructor(): SpeechConstructor | null {
   const w = window as unknown as {
     SpeechRecognition?: SpeechConstructor;
@@ -67,28 +76,11 @@ function getSpeechConstructor(): SpeechConstructor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
-/** Works out why the browser refused the microphone, so the message says what to change. */
-async function explainBlocked(): Promise<string> {
-  if (!window.isSecureContext) {
-    return "Voice entry only works on a secure address (https://, or localhost). Open the app on its https:// address.";
-  }
-  if (window.self !== window.top) {
-    return "This page is shown inside another page, which blocks the microphone. Open the app in its own browser tab.";
-  }
-  let state: PermissionState | "unknown" = "unknown";
-  try {
-    state = (
-      await navigator.permissions.query({
-        name: "microphone" as PermissionName,
-      })
-    ).state;
-  } catch {
-    // Some browsers do not expose the microphone permission; keep "unknown".
-  }
-  if (state === "denied") {
-    return "The microphone is blocked for this site. Click the lock icon in the address bar, set Microphone to Allow, then reload this page.";
-  }
-  return "Chrome cannot use the microphone. Check Windows (Settings → Privacy & security → Microphone) or macOS (System Settings → Privacy & Security → Microphone) allows Chrome, then reload this page.";
+function joinText(...parts: string[]): string {
+  return parts
+    .map((p) => p.trim())
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Writes the parsed values into the form, adding item lines if a value needs one. */
@@ -113,10 +105,7 @@ function applyEntries(form: Form, entries: VoiceFillEntry[]) {
     form.setValue(
       entry.path as Parameters<Form["setValue"]>[0],
       entry.value as never,
-      {
-        shouldDirty: true,
-        shouldValidate: validate,
-      },
+      { shouldDirty: true, shouldValidate: validate },
     );
   }
 
@@ -152,6 +141,8 @@ export function VoiceOrderPanel({
   const [filled, setFilled] = useState<VoiceFillEntry[] | null>(null);
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  // True while the user wants the mic on. Browsers end a session after a
+  // pause, so the session is restarted while this is still true.
   const keepListening = useRef(false);
 
   useEffect(() => {
@@ -165,6 +156,8 @@ export function VoiceOrderPanel({
     keepListening.current = false;
     recognitionRef.current?.stop();
     setListening(false);
+    // Keep the words still being recognised, so they are not lost on stop.
+    setTranscript((t) => joinText(t, interim));
     setInterim("");
   };
 
@@ -185,32 +178,26 @@ export function VoiceOrderPanel({
         if (result.isFinal) finalText += result[0].transcript;
         else interimText += result[0].transcript;
       }
-      if (finalText) setTranscript((t) => `${t} ${finalText}`.trim());
+      if (finalText) setTranscript((t) => joinText(t, finalText));
       setInterim(interimText);
     };
 
     recognition.onerror = (event) => {
-      // Silence and cancelling are normal; anything else needs telling.
+      // Silence and cancelling are normal, not errors worth showing.
       if (event.error === "no-speech" || event.error === "aborted") return;
       keepListening.current = false;
       setListening(false);
-      if (event.error === "not-allowed") {
-        void explainBlocked().then((message) =>
-          toast.error(message, { duration: 15000 }),
-        );
-      } else {
-        toast.error(`Voice entry stopped: ${event.error}.`);
-      }
+      toast.error(VOICE_ERRORS[event.error] ?? VOICE_ERROR_FALLBACK);
     };
 
-    // Browsers end a session after a pause; restart it while the user still wants to talk.
     recognition.onend = () => {
       if (keepListening.current) {
         try {
           recognition.start();
           return;
         } catch {
-          // Could not restart; fall through and stop.
+          keepListening.current = false;
+          toast.error(VOICE_ERROR_FALLBACK);
         }
       }
       keepListening.current = false;
@@ -219,11 +206,17 @@ export function VoiceOrderPanel({
     };
 
     recognitionRef.current = recognition;
-    keepListening.current = true;
     setFilled(null);
     setNotes([]);
-    recognition.start();
-    setListening(true);
+    try {
+      keepListening.current = true;
+      recognition.start();
+      setListening(true);
+    } catch {
+      keepListening.current = false;
+      setListening(false);
+      toast.error(VOICE_ERROR_FALLBACK);
+    }
   };
 
   const toggle = () => (listening ? stop() : start());
@@ -235,7 +228,8 @@ export function VoiceOrderPanel({
 
   const fill = () => {
     if (listening) stop();
-    const result = parseOrderSpeech(transcript, today);
+    const spoken = joinText(transcript, interim);
+    const result = parseOrderSpeech(spoken, today);
     setNotes(result.notes);
     setFilled(result.entries);
     if (result.entries.length === 0) {
@@ -256,7 +250,7 @@ export function VoiceOrderPanel({
     setFilled(null);
   };
 
-  const shown = [transcript, interim].filter(Boolean).join(" ");
+  const shown = joinText(transcript, interim);
 
   return (
     <section aria-labelledby="voice-title" className="card-surface p-5 sm:p-6">
@@ -284,8 +278,8 @@ export function VoiceOrderPanel({
 
       {supported === false && (
         <p className="text-retail-muted-foreground rounded-retail-lg bg-retail-muted px-4 py-3 text-sm">
-          Voice entry needs Chrome, Edge or Safari on a device with a
-          microphone. You can still type the order in the form.
+          Voice entry needs Chrome, Edge or Safari. You can still type the order
+          in the form.
         </p>
       )}
 
@@ -341,7 +335,7 @@ export function VoiceOrderPanel({
             <Button
               type="button"
               onClick={fill}
-              disabled={!transcript.trim() && !interim.trim()}
+              disabled={!shown}
               className="rounded-retail-xl"
             >
               <WandSparklesIcon /> Fill form
