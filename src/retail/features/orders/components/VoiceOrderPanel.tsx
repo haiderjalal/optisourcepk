@@ -35,13 +35,27 @@ const LANGUAGES: { value: Lang; label: string }[] = [
 const EXAMPLE =
   "power minus 2.75 and minus 1.75, excess 250, addition plus 1, prescribed by Dr Ahmed, checked by Ali, delivery 3 days, lens stock";
 
-/** Friendly text for the errors a recogniser can report. */
-const VOICE_ERRORS: Record<string, string> = {
+/** Hints for the error codes a browser's speech recogniser reports. */
+const VOICE_ERROR_HINTS: Record<string, string> = {
+  "not-allowed":
+    "Chrome did not allow the microphone for this page. Click the lock icon in the address bar, set Microphone to Allow, then reload.",
+  "service-not-allowed":
+    "Chrome's speech service is not allowed on this page. Open the app on its https:// address and try again.",
+  "audio-capture":
+    "No microphone was found. Check the microphone is connected.",
   network: "Voice entry needs an internet connection. Check it and try again.",
-  "audio-capture": "No microphone was found on this device.",
+  "language-not-supported":
+    "This browser does not support the selected language. Choose English.",
 };
-const VOICE_ERROR_FALLBACK =
-  "Voice entry stopped. Press Start speaking to try again.";
+
+/** The message shown for a recogniser error; always includes the code so it can be reported. */
+function voiceErrorMessage(code: string): string {
+  const hint = VOICE_ERROR_HINTS[code];
+  const head = `Voice entry stopped (error: ${code}).`;
+  return hint
+    ? `${head} ${hint}`
+    : `${head} Press Start speaking to try again.`;
+}
 
 // The browser speech API is not in every TypeScript DOM lib, so it is typed here.
 interface SpeechResultItem {
@@ -187,7 +201,9 @@ export function VoiceOrderPanel({
       if (event.error === "no-speech" || event.error === "aborted") return;
       keepListening.current = false;
       setListening(false);
-      toast.error(VOICE_ERRORS[event.error] ?? VOICE_ERROR_FALLBACK);
+      toast.error(voiceErrorMessage(event.error || "unknown"), {
+        duration: 12000,
+      });
     };
 
     recognition.onend = () => {
@@ -197,7 +213,7 @@ export function VoiceOrderPanel({
           return;
         } catch {
           keepListening.current = false;
-          toast.error(VOICE_ERROR_FALLBACK);
+          toast.error(voiceErrorMessage("restart-failed"));
         }
       }
       keepListening.current = false;
@@ -215,7 +231,7 @@ export function VoiceOrderPanel({
     } catch {
       keepListening.current = false;
       setListening(false);
-      toast.error(VOICE_ERROR_FALLBACK);
+      toast.error(voiceErrorMessage("start-failed"));
     }
   };
 
