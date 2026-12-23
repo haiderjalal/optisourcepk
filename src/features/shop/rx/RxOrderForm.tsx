@@ -443,6 +443,15 @@ export function RxOrderForm({
             <option key={name} value={name} />
           ))}
         </datalist>
+        <p className="text-navy-500 mt-1.5 text-xs">
+          Wrong or old wording in the suggestions?{" "}
+          <Link
+            href="/shop/rx/lenses"
+            className="text-accent-700 font-semibold hover:underline"
+          >
+            Rename or remove saved descriptions
+          </Link>
+        </p>
 
         <Field
           name="rxCoating"
