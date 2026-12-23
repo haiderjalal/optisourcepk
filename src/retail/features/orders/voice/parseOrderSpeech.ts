@@ -680,13 +680,19 @@ function scan(toks: Tok[], labels: Map<string, Scan>): Scanned {
 
   let cur: Scan | null = null;
   let eye: Eye | null = null;
+  // The eye a shared measurement (IPD, height, dia, base) belongs to. It is set only
+  // when the eye word comes directly before that measurement's label.
+  let labelEye: Eye | null = null;
+  let eyeFresh = false;
   let item: 0 | 1 = 0;
 
   for (const tok of toks) {
     if (tok.k === "num") {
       if (!cur) continue;
       if (isNumericScan(cur)) {
-        numbers[cur].push({ s: tok.s, eye });
+        const shared =
+          cur === "pd" || cur === "hd" || cur === "dia" || cur === "base";
+        numbers[cur].push({ s: tok.s, eye: shared ? labelEye : eye });
       } else if (cur === "frame" || cur === "lens") {
         // A lens index always has a decimal point (1.67); a price is a whole number.
         if (tok.s.includes(".")) texts[cur].push(tok.s);
@@ -703,11 +709,14 @@ function scan(toks: Tok[], labels: Map<string, Scan>): Scanned {
     const eyeWord = EYE_WORDS.get(w);
     if (eyeWord !== undefined) {
       eye = eyeWord === "both" ? null : eyeWord;
+      eyeFresh = eyeWord !== "both";
       continue;
     }
 
     const label = labels.get(w);
     if (label) {
+      labelEye = eyeFresh ? eye : null;
+      eyeFresh = false;
       if (label === "lab" || label === "stock") {
         lensSource = label;
         cur = null;
