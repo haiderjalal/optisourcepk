@@ -226,6 +226,69 @@ export async function resolveRxProducts(
   return ids;
 }
 
+/**
+ * RX lens descriptions for the manage screen: every saved one, or those whose
+ * name contains the search text. Archived descriptions are left out.
+ */
+export async function listRxLensDescriptions(
+  search?: string,
+  limit?: number,
+): Promise<Product[]> {
+  const { supabase } = await requireUser();
+
+  let query = supabase
+    .from("products")
+    .select("*")
+    .is("deleted_at", null)
+    .eq("is_rx", true)
+    .order("name");
+
+  const term = search?.trim();
+  if (term) {
+    const escaped = term.replace(/[%_,()]/g, " ");
+    query = query.ilike("name", `%${escaped}%`);
+  }
+  if (limit !== undefined) query = query.limit(limit);
+
+  const { data, error } = await query;
+  if (error) throw new Error(describePostgresError(error, "load RX lenses"));
+  return data ?? [];
+}
+
+/**
+ * Renames a saved RX lens description. Refuses a name another saved description
+ * already has. Orders keep the wording they were saved with; only the
+ * suggestions for new orders change.
+ */
+export async function renameRxLens(id: string, name: string): Promise<void> {
+  const { supabase } = await requireUser();
+
+  const { data: others, error: listError } = await supabase
+    .from("products")
+    .select("id, name")
+    .is("deleted_at", null)
+    .eq("is_rx", true)
+    .neq("id", id);
+  if (listError) {
+    throw new Error(describePostgresError(listError, "check RX lenses"));
+  }
+
+  const key = nameKey(name);
+  if ((others ?? []).some((p) => nameKey(p.name) === key)) {
+    throw new Error("Another saved description already has this name.");
+  }
+
+  const { error } = await supabase
+    .from("products")
+    .update({ name })
+    .eq("id", id)
+    .eq("is_rx", true);
+  if (error)
+    throw new Error(describePostgresError(error, "rename the RX lens"));
+
+  logger.info("RX lens renamed", { productId: id });
+}
+
 /** Look up the id `resolveRxProducts` gave a typed name. */
 export function rxProductId(
   ids: Map<string, string>,

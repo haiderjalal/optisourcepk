@@ -109,6 +109,10 @@ export default async function RxOrdersPage({
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <ButtonLink href="/shop/rx/lenses" variant="outline" size="lg">
+            <Glasses className="size-4" aria-hidden />
+            Lens descriptions
+          </ButtonLink>
           <ButtonLink href="/shop/rx-lab-report" variant="outline" size="lg">
             <FileSpreadsheet className="size-4" aria-hidden />
             Lab report
