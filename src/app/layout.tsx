@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Outfit } from "next/font/google";
+import { SpeedInsights } from "@vercel/speed-insights/next";
 import { SITE } from "@/lib/site";
 import "./globals.css";
 
@@ -85,7 +86,10 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       lang="en-PK"
       className={`${outfit.variable} ${inter.variable} h-full antialiased`}
     >
-      <body className="min-h-full bg-mist-100">{children}</body>
+      <body className="min-h-full bg-mist-100">
+        {children}
+        <SpeedInsights />
+      </body>
     </html>
   );
 }

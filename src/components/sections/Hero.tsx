@@ -128,6 +128,7 @@ function HeroVisual() {
             src={lensPackaging}
             alt="OptiSource PK lens packaging with lens blanks"
             placeholder="blur"
+            priority
             sizes="(min-width: 1024px) 34rem, 100vw"
             className="aspect-[4/3] h-auto w-full object-cover"
           />

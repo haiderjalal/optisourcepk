@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { CheckIcon, Loader2Icon, MessageCircleIcon } from "lucide-react";
 import { toast } from "sonner";
 
@@ -20,6 +20,9 @@ interface FollowUpActionsProps {
 /**
  * Sends the after-delivery follow-up on WhatsApp and records it, so the order
  * leaves the due list until the next follow-up falls due.
+ *
+ * The result shows at once, before the server answers. If the server refuses,
+ * it is taken back and the reason is shown. A second press does not record again.
  */
 export function FollowUpActions({
   orderId,
@@ -28,13 +31,21 @@ export function FollowUpActions({
   size = "lg",
 }: FollowUpActionsProps) {
   const [pending, start] = useTransition();
+  const [recorded, setRecorded] = useState<string | null>(null);
 
-  const record = (message: string) =>
+  const record = (message: string) => {
+    if (recorded) return;
+    setRecorded(message);
     start(async () => {
       const result = await markFollowUpSent(orderId);
-      if (result.ok) toast.success(message);
-      else toast.error(result.message);
+      if (result.ok) {
+        toast.success(message);
+      } else {
+        setRecorded(null);
+        toast.error(result.message);
+      }
     });
+  };
 
   return (
     <div className="flex flex-wrap items-center gap-2">
@@ -50,17 +61,27 @@ export function FollowUpActions({
       >
         <MessageCircleIcon /> Send follow-up on WhatsApp
       </a>
-      {allowSkip && (
-        <Button
-          variant="ghost"
-          size={size}
-          disabled={pending}
-          onClick={() => record("Follow-up skipped.")}
-          className="text-retail-muted-foreground"
+      {recorded ? (
+        <span
+          role="status"
+          className="text-retail-success inline-flex items-center gap-1.5 text-sm font-semibold"
         >
-          {pending ? <Loader2Icon className="animate-spin" /> : <CheckIcon />}
-          Skip
-        </Button>
+          <CheckIcon className="size-4" aria-hidden />
+          {recorded}
+        </span>
+      ) : (
+        allowSkip && (
+          <Button
+            variant="ghost"
+            size={size}
+            disabled={pending}
+            onClick={() => record("Follow-up skipped.")}
+            className="text-retail-muted-foreground"
+          >
+            {pending ? <Loader2Icon className="animate-spin" /> : <CheckIcon />}
+            Skip
+          </Button>
+        )
       )}
     </div>
   );
