@@ -200,7 +200,36 @@ type Scan =
   | "lens"
   | "price"
   | "lab"
-  | "stock";
+  | "stock"
+  | "dia"
+  | "base"
+  | "quantity"
+  | "cost"
+  | "optician"
+  | "bill"
+  | "coating"
+  | "lenstype"
+  | "notes";
+
+/** Extra words the shop RX form understands. Only used with the "shop" profile. */
+const SHOP_LABELS = new Map<string, Scan>([
+  ["patient", "name"],
+  ["optician", "optician"],
+  ["bill", "bill"],
+  ["shop", "bill"],
+  ["coating", "coating"],
+  ["type", "lenstype"],
+  ["dia", "dia"],
+  ["diameter", "dia"],
+  ["base", "base"],
+  ["ipd", "pd"],
+  ["quantity", "quantity"],
+  ["qty", "quantity"],
+  ["cost", "cost"],
+  ["purchase", "cost"],
+  ["notes", "notes"],
+  ["remarks", "notes"],
+]);
 
 const LABELS = new Map<string, Scan>([
   ["power", "sph"],
@@ -560,6 +589,11 @@ const NUMERIC_SCANS = [
   "hd",
   "advance",
   "discount",
+  // Shop RX orders only; the retail form never reads these.
+  "dia",
+  "base",
+  "quantity",
+  "cost",
 ] as const;
 type NumericScan = (typeof NUMERIC_SCANS)[number];
 type TextScan =
@@ -571,7 +605,13 @@ type TextScan =
   | "delivery"
   | "prism"
   | "frame"
-  | "lens";
+  | "lens"
+  // Shop RX orders only.
+  | "optician"
+  | "bill"
+  | "coating"
+  | "lenstype"
+  | "notes";
 
 function isNumericScan(s: Scan): s is NumericScan {
   return (NUMERIC_SCANS as readonly string[]).includes(s);
@@ -588,6 +628,11 @@ function isTextScan(s: Scan): s is TextScan {
     "prism",
     "frame",
     "lens",
+    "optician",
+    "bill",
+    "coating",
+    "lenstype",
+    "notes",
   ].includes(s);
 }
 
@@ -599,7 +644,7 @@ interface Scanned {
   lensSource: "lab" | "stock" | null;
 }
 
-function scan(toks: Tok[]): Scanned {
+function scan(toks: Tok[], labels: Map<string, Scan>): Scanned {
   const numbers: Record<NumericScan, NumEntry[]> = {
     sph: [],
     cyl: [],
@@ -609,6 +654,10 @@ function scan(toks: Tok[]): Scanned {
     hd: [],
     advance: [],
     discount: [],
+    dia: [],
+    base: [],
+    quantity: [],
+    cost: [],
   };
   const texts: Record<TextScan, string[]> = {
     phone: [],
@@ -620,6 +669,11 @@ function scan(toks: Tok[]): Scanned {
     prism: [],
     frame: [],
     lens: [],
+    optician: [],
+    bill: [],
+    coating: [],
+    lenstype: [],
+    notes: [],
   };
   const prices: [string[], string[]] = [[], []];
   let lensSource: "lab" | "stock" | null = null;
@@ -633,10 +687,10 @@ function scan(toks: Tok[]): Scanned {
       if (!cur) continue;
       if (isNumericScan(cur)) {
         numbers[cur].push({ s: tok.s, eye });
-      } else if (cur === "frame") {
-        prices[0].push(tok.s);
-      } else if (cur === "lens") {
-        prices[1].push(tok.s);
+      } else if (cur === "frame" || cur === "lens") {
+        // A lens index always has a decimal point (1.67); a price is a whole number.
+        if (tok.s.includes(".")) texts[cur].push(tok.s);
+        else prices[cur === "lens" ? 1 : 0].push(tok.s);
       } else if (cur === "price") {
         prices[item].push(tok.s);
       } else if (isTextScan(cur)) {
@@ -652,7 +706,7 @@ function scan(toks: Tok[]): Scanned {
       continue;
     }
 
-    const label = LABELS.get(w);
+    const label = labels.get(w);
     if (label) {
       if (label === "lab" || label === "stock") {
         lensSource = label;
@@ -779,12 +833,19 @@ function plainValue(raw: string, field: "axis" | "pd" | "hd"): string | null {
  * Parses a transcript into form values. `today` is the shop's date (ISO), used
  * for relative delivery dates such as "tomorrow" or "3 days".
  */
+/** "retail" is the retail order form. "shop" is the RX order form in the shop, which has extra fields. */
+export type VoiceProfile = "retail" | "shop";
+
 export function parseOrderSpeech(
   transcript: string,
   today: string,
+  profile: VoiceProfile = "retail",
 ): VoiceFillResult {
+  const labels =
+    profile === "shop" ? new Map([...LABELS, ...SHOP_LABELS]) : LABELS;
   const { numbers, texts, prices, lensSource } = scan(
     composeTokens(tokenize(transcript)),
+    labels,
   );
   const entries: VoiceFillEntry[] = [];
   const notes: string[] = [];
@@ -845,6 +906,31 @@ export function parseOrderSpeech(
     add("items.1.description", "Lens", titleCase(texts.lens));
   if (prices[0][0]) add("items.0.price", "Frame price", prices[0][0]);
   if (prices[1][0]) add("items.1.price", "Lens price", prices[1][0]);
+
+  // Shop RX fields. These are empty unless the shop profile read them.
+  for (const field of ["dia", "base"] as const) {
+    for (const { eye, s: raw } of assignEyes(numbers[field])) {
+      add(`rx.${eye}.${field}`, `${EYE_NAME[eye]} ${field.toUpperCase()}`, raw);
+    }
+  }
+  if (numbers.quantity[0])
+    add(
+      "quantity",
+      "Quantity",
+      String(Math.abs(Math.round(Number(numbers.quantity[0].s)))),
+    );
+  if (numbers.cost[0])
+    add("cost", "Purchase price", String(Math.abs(Number(numbers.cost[0].s))));
+  if (texts.optician.length)
+    add("optician", "Optician", titleCase(texts.optician));
+  if (texts.bill.length) add("bill", "Bill to", titleCase(texts.bill));
+  if (texts.coating.length) add("coating", "Coating", titleCase(texts.coating));
+  if (texts.lenstype.length)
+    add("lenstype", "Lens type", texts.lenstype.join(" "));
+  if (texts.notes.length) {
+    const text = texts.notes.join(" ");
+    add("notes", "Notes", text.charAt(0).toUpperCase() + text.slice(1));
+  }
 
   // Money.
   if (numbers.advance[0])

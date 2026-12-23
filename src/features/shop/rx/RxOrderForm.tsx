@@ -1,11 +1,13 @@
 "use client";
 
-import { useActionState, useMemo, useState } from "react";
+import { useActionState, useMemo, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
 import Link from "next/link";
 import { AlertCircle, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { VoiceRxPanel } from "@/features/shop/rx/VoiceRxPanel";
+import type { RxVoiceFill } from "@/features/shop/rx/voiceFill";
 import { formatAmount } from "@/lib/format";
 import type {
   Customer,
@@ -142,6 +144,7 @@ export function RxOrderForm({
     saveOrder,
     {},
   );
+  const formRef = useRef<HTMLFormElement>(null);
 
   // The lens lines carry a lab status; any other line on the order is a stock item.
   const rxLines = lines.filter((line) => line.rx_status !== null);
@@ -232,11 +235,52 @@ export function RxOrderForm({
     }));
   }
 
+  /**
+   * Writes a spoken order into the form. Controlled fields go through their
+   * state; the uncontrolled ones (optician, coating, notes, lens type) are set
+   * on the form's own inputs, which the submit reads.
+   */
+  function applyVoice(fill: RxVoiceFill) {
+    if (fill.patient !== undefined) setPatient(fill.patient);
+    if (fill.customerId) setCustomerId(fill.customerId);
+    for (const eye of ["R", "L"] as const) {
+      const patch = fill.eyes[eye];
+      if (patch) setEye(eye, patch);
+    }
+    if (fill.lensDescription) setProduct(fill.lensDescription);
+    if (fill.rate) setRate(fill.rate);
+    if (fill.cost) setCost(fill.cost);
+    if (fill.quantity) setQuantity(fill.quantity);
+    if (fill.discount) setDiscount(fill.discount);
+
+    const form = formRef.current;
+    const setText = (name: string, value: string) => {
+      const field = form?.elements.namedItem(name);
+      if (
+        field instanceof HTMLInputElement ||
+        field instanceof HTMLTextAreaElement
+      ) {
+        field.value = value;
+      }
+    };
+    if (fill.optician) setText("orderByName", fill.optician);
+    if (fill.coating) setText("rxCoating", fill.coating);
+    if (fill.notes) setText("notes", fill.notes);
+    if (fill.lensType) {
+      const radio = form?.querySelector<HTMLInputElement>(
+        `input[name="rxLensType"][value="${fill.lensType}"]`,
+      );
+      if (radio) radio.checked = true;
+    }
+  }
+
   return (
-    <form action={formAction} className="space-y-5">
+    <form ref={formRef} action={formAction} className="space-y-5">
       {order && <input type="hidden" name="id" value={order.id} />}
       <input type="hidden" name="isRx" value="true" />
       <input type="hidden" name="lines" value={JSON.stringify(payload)} />
+
+      <VoiceRxPanel customers={customers} onApply={applyVoice} />
 
       <section className="shadow-lift rounded-2xl bg-white p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
