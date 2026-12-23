@@ -18,7 +18,17 @@ describe("security headers", () => {
   it("applies to every route, not only the back office", async () => {
     const groups = await nextConfig.headers?.();
 
-    expect(groups).toEqual([expect.objectContaining({ source: "/:path*" })]);
+    // The security group must cover every route. Other groups (such as the
+    // long cache rule for static images and fonts) may sit beside it.
+    expect(groups).toEqual(
+      expect.arrayContaining([expect.objectContaining({ source: "/:path*" })]),
+    );
+    const security = groups?.find((g) => g.source === "/:path*");
+    expect(security?.headers).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ key: "X-Frame-Options" }),
+      ]),
+    );
   });
 
   it.each([

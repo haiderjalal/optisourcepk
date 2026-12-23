@@ -30,6 +30,14 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   reactCompiler: true,
+  // gzip and brotli on every response (also the default; set so it is explicit).
+  compress: true,
+  // Images are sent as AVIF or WebP when the browser accepts them (much smaller than JPEG/PNG),
+  // and optimised copies are kept for a day.
+  images: {
+    formats: ["image/avif", "image/webp"],
+    minimumCacheTTL: 86400,
+  },
   // Not advertised to attackers.
   poweredByHeader: false,
   experimental: {
@@ -38,7 +46,20 @@ const nextConfig: NextConfig = {
     inlineCss: true,
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // Static images and fonts are the same for every visitor and rarely change:
+      // cache them in the browser and on the CDN for a day, then serve stale while refetching.
+      {
+        source: "/:file(.*\\.(?:png|jpe?g|webp|avif|svg|ico|woff2))",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
+    ];
   },
 };
 
