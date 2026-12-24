@@ -4,7 +4,13 @@ import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AnimatePresence, motion } from "motion/react";
-import { AlertCircle, CheckCircle2, Loader2, Send } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Loader2,
+  Send,
+  Volume2Icon,
+} from "lucide-react";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CONTACT } from "@/lib/site";
 import { cn } from "@/lib/utils";
@@ -13,7 +19,11 @@ import {
   inquirySchema,
   type InquiryInput,
 } from "@/lib/validations/inquiry";
+import { blobToBase64 } from "./voiceNoteEncoding";
+import { speakAloud, submissionSpeech } from "./spokenConfirmation";
 import { useQuoteItems } from "./useQuoteItems";
+import { useVoiceNoteRecorder } from "./useVoiceNoteRecorder";
+import { VoiceNotePanel } from "./VoiceNotePanel";
 import type { ApiResponse } from "@/types/api";
 
 type Status =
@@ -26,6 +36,7 @@ export function InquiryForm() {
   const { lines, count, clear } = useQuoteItems();
   const [status, setStatus] = useState<Status>({ kind: "idle" });
   const formId = useId();
+  const recorder = useVoiceNoteRecorder();
 
   const {
     register,
@@ -42,11 +53,28 @@ export function InquiryForm() {
   async function onSubmit(values: InquiryInput) {
     setStatus({ kind: "sending" });
 
+    let voiceNote: { mimeType: string; data: string } | undefined;
+    if (recorder.note) {
+      try {
+        voiceNote = {
+          mimeType: recorder.note.mimeType,
+          data: await blobToBase64(recorder.note.blob),
+        };
+      } catch {
+        setStatus({
+          kind: "failed",
+          message:
+            "Your voice message could not be read. Record it again, or type your request.",
+        });
+        return;
+      }
+    }
+
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, lines }),
+        body: JSON.stringify({ ...values, lines, voiceNote }),
       });
 
       const body = (await response.json()) as ApiResponse<{
@@ -68,8 +96,10 @@ export function InquiryForm() {
         reference: body.data?.reference,
         message: body.message,
       });
+      speakAloud(submissionSpeech(body.data?.reference));
       reset();
       clear();
+      recorder.discard();
     } catch {
       setStatus({
         kind: "failed",
@@ -99,6 +129,17 @@ export function InquiryForm() {
             Reference {status.reference}
           </p>
         )}
+        <div className="mt-5">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={() => speakAloud(submissionSpeech(status.reference))}
+          >
+            <Volume2Icon className="size-4" aria-hidden />
+            Hear it again
+          </Button>
+        </div>
         <div className="mt-7 flex flex-wrap justify-center gap-3">
           <ButtonLink href="/catalogue" variant="outline" size="sm">
             Back to the catalogue
@@ -231,6 +272,10 @@ export function InquiryForm() {
             </select>
           )}
         </Field>
+      </div>
+
+      <div className="mt-5">
+        <VoiceNotePanel recorder={recorder} />
       </div>
 
       <div className="mt-5">
