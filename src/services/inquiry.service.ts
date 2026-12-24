@@ -2,6 +2,7 @@ import { getProductById } from "@/data/products";
 import { logger } from "@/lib/logger";
 import { CONTACT, SITE } from "@/lib/site";
 import type { InquiryPayload } from "@/lib/validations/inquiry";
+import { voiceNoteExtension } from "@/lib/voice-note";
 
 export interface ResolvedLine {
   productId: string;
@@ -112,6 +113,12 @@ function buildEmailHtml(
     }
 
     ${
+      payload.voiceNote
+        ? `<p style="margin:0 0 16px;font-size:14px">Voice message attached: <strong>voice-message-${reference}.${voiceNoteExtension(payload.voiceNote.mimeType)}</strong></p>`
+        : ""
+    }
+
+    ${
       payload.notes
         ? `<h2 style="font-size:14px;margin:24px 0 6px">Notes</h2>
            <p style="white-space:pre-wrap;font-size:14px;line-height:1.6">${escapeHtml(clean(payload.notes))}</p>`
@@ -164,6 +171,14 @@ export async function notifyInquiry(
         reply_to: payload.email,
         subject: `Trade inquiry ${reference} — ${clean(payload.businessName)}`,
         html: buildEmailHtml(payload, lines, reference),
+        attachments: payload.voiceNote
+          ? [
+              {
+                filename: `voice-message-${reference}.${voiceNoteExtension(payload.voiceNote.mimeType)}`,
+                content: payload.voiceNote.data,
+              },
+            ]
+          : undefined,
       }),
     });
 
@@ -201,6 +216,7 @@ export function acceptInquiry(payload: InquiryPayload): AcceptedInquiry {
     businessType: payload.businessType,
     city: clean(payload.city),
     lineCount: lines.length,
+    hasVoiceNote: Boolean(payload.voiceNote),
   });
 
   return { reference, lines };

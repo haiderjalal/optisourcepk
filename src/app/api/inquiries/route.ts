@@ -13,7 +13,8 @@ import type { ApiResponse } from "@/types/api";
 
 type Body = ApiResponse<Pick<AcceptedInquiry, "reference">>;
 
-const MAX_BODY_BYTES = 32 * 1024;
+/** Room for a 90-second voice message (about 480 KB encoded) plus the text fields. */
+const MAX_BODY_BYTES = 1024 * 1024;
 
 /**
  * POST /api/inquiries — accept a trade inquiry.
@@ -36,7 +37,6 @@ export async function POST(request: Request): Promise<NextResponse<Body>> {
     );
   }
 
-  // A full request (40 lines, 2000 characters of notes) is well under this.
   const body = await readJsonBody(request, MAX_BODY_BYTES);
 
   if (!body.ok) {

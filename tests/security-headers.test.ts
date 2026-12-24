@@ -52,11 +52,11 @@ describe("security headers", () => {
     expect(hsts).not.toMatch(/includeSubDomains/i);
   });
 
-  it("turns off the camera, microphone, location and payment APIs", async () => {
+  it("turns off camera, location and payment, and allows the microphone only on this site", async () => {
     const headers = await headersForEveryRoute();
 
     expect(headers.get("Permissions-Policy")).toBe(
-      "camera=(), microphone=(), geolocation=(), payment=()",
+      "camera=(), microphone=(self), geolocation=(), payment=()",
     );
   });
 

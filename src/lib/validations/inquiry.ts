@@ -1,5 +1,9 @@
 import { z } from "zod";
 import { MAX_LINE_QUANTITY, MAX_QUOTE_LINES } from "@/lib/quote-limits";
+import {
+  MAX_VOICE_NOTE_BASE64_LENGTH,
+  VOICE_NOTE_MIME_TYPES,
+} from "@/lib/voice-note";
 import { PHONE_PATTERN } from "./phone";
 
 /**
@@ -11,6 +15,16 @@ import { PHONE_PATTERN } from "./phone";
 export const inquiryLineSchema = z.object({
   productId: z.string().min(1).max(64),
   quantity: z.number().int().positive().max(MAX_LINE_QUANTITY),
+});
+
+/** A recorded voice message, base64-encoded so it travels in the JSON body. */
+export const voiceNoteSchema = z.object({
+  mimeType: z.enum(VOICE_NOTE_MIME_TYPES),
+  data: z
+    .string()
+    .min(1)
+    .max(MAX_VOICE_NOTE_BASE64_LENGTH, "That recording is too long.")
+    .regex(/^[A-Za-z0-9+/]+={0,2}$/, "That recording could not be read."),
 });
 
 export const inquirySchema = z.object({
@@ -67,6 +81,8 @@ export const inquirySchema = z.object({
       `Please split requests over ${MAX_QUOTE_LINES} lines across two inquiries.`,
     )
     .default([]),
+
+  voiceNote: voiceNoteSchema.optional(),
 
   /**
    * Honeypot. Real people never see this field, so anything in it is a bot.
