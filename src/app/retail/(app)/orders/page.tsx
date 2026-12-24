@@ -3,6 +3,7 @@ import Link from "next/link";
 import { PlusIcon, SearchIcon } from "lucide-react";
 
 import { EmptyState } from "@/retail/components/shared/EmptyState";
+import { FilterChip } from "@/retail/components/shared/FilterChip";
 import { PageHeader } from "@/retail/components/shared/PageHeader";
 import { buttonVariants } from "@/retail/components/ui/button";
 import { Input } from "@/retail/components/ui/input";
@@ -130,24 +131,18 @@ export default async function OrdersPage({
           className="-mx-4 flex gap-1.5 overflow-x-auto px-4 pb-1 lg:mx-0 lg:px-0 lg:pb-0"
         >
           {FILTERS.map((f) => (
-            <Link
+            <FilterChip
               key={f.value}
               href={href({ status: f.value })}
-              aria-current={f.value === filter ? "page" : undefined}
-              className={cn(
-                "h-9 shrink-0 content-center rounded-full border px-3.5 text-sm font-medium whitespace-nowrap transition-colors",
-                f.value === filter
-                  ? "bg-retail-foreground text-retail-background border-transparent"
-                  : "bg-retail-card text-retail-muted-foreground hover:text-retail-foreground",
-              )}
+              active={f.value === filter}
             >
               {f.label}
-            </Link>
+            </FilterChip>
           ))}
         </nav>
       </div>
 
-      <section className="card-surface overflow-hidden">
+      <section className="card-surface page-enter overflow-hidden">
         {rows.length ? (
           <OrderRows
             rows={rows}

@@ -43,36 +43,38 @@
 }
 
 /*
-  Palette — "lens coating":
-  paper #F4F6F8 · ink #0F1B2D · steel #5B6B7F
-  coating green #14B88A → coating violet #6D4AFF (the reflex you see on an AR-coated lens)
-  --retail-brand is overridden per shop from Settings (white-label).
+  Palette — OptiSource PK brand book (docs/brand.md):
+  brand navy #16294A · deep navy #0B1626 (ink) · brand blue #2563EB (the rule)
+  silver #8FA0BC · mist #F1F4F8 (page ground)
+  The brand gradient runs navy → blue, so the "coating" tokens keep their names
+  but carry the brand colours. --retail-brand is overridden per shop from Settings.
 */
 .retail-root {
-  --retail-brand: #0f1b2d;
-  --retail-background: #f4f6f8;
-  --retail-foreground: #0f1b2d;
+  --retail-brand: #16294a;
+  --retail-background: #f1f4f8;
+  --retail-foreground: #0b1626;
   --retail-card: #ffffff;
-  --retail-card-foreground: #0f1b2d;
+  --retail-card-foreground: #0b1626;
   --retail-popover: #ffffff;
-  --retail-popover-foreground: #0f1b2d;
+  --retail-popover-foreground: #0b1626;
   --retail-primary: var(--retail-brand);
   --retail-primary-foreground: #ffffff;
-  --retail-secondary: #e9edf2;
-  --retail-secondary-foreground: #0f1b2d;
-  --retail-muted: #eef1f5;
-  --retail-muted-foreground: #5b6b7f;
-  --retail-accent: #efebff;
-  --retail-accent-foreground: #3d2bb5;
+  --retail-secondary: #e3e9f1;
+  --retail-secondary-foreground: #0b1626;
+  --retail-muted: #e9eef5;
+  --retail-muted-foreground: #5a6b84;
+  --retail-accent: #e6eefd;
+  --retail-accent-foreground: #1d4ed8;
   --retail-destructive: #d23b3b;
-  --retail-border: #dfe4ea;
-  --retail-input: #d3dae3;
-  --retail-ring: #6d4aff;
+  --retail-border: #d9e0ea;
+  --retail-input: #c9d3e0;
+  --retail-ring: #2563eb;
   --retail-radius: 0.7rem;
-  --retail-coat-green: #14b88a;
-  --retail-coat-violet: #6d4aff;
+  --retail-coat-green: #2563eb;
+  --retail-coat-violet: #16294a;
+  --retail-silver: #8fa0bc;
   --retail-status-pending: #b26b00;
-  --retail-status-lab: #5b3fd6;
+  --retail-status-lab: #1d4ed8;
   --retail-status-ready: #0a8f73;
   --retail-status-done: #3f6b55;
   --retail-success: #0a8f73;
@@ -89,6 +91,8 @@
   }
   .retail-root {
     @apply bg-retail-background text-retail-foreground;
+    background-image: radial-gradient(1100px 480px at 100% -12%, rgba(37, 99, 235, 0.09), transparent 60%);
+    background-attachment: fixed;
     font-feature-settings: "tnum" 1;
   }
   .retail-root h1, .retail-root h2, .retail-root h3 {
@@ -219,10 +223,10 @@
 
 @keyframes ring-pulse {
   from {
-    box-shadow: 0 0 0 0 rgba(109, 74, 255, 0.45);
+    box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.45);
   }
   to {
-    box-shadow: 0 0 0 12px rgba(109, 74, 255, 0);
+    box-shadow: 0 0 0 12px rgba(37, 99, 235, 0);
   }
 }
 
@@ -310,7 +314,57 @@
 
 /* Two soft pulses on attention buttons, then still. */
 .ring-pulse {
-  animation: ring-pulse 2.4s ease-retail-out 2;
+  animation: ring-pulse 2.4s var(--ease-retail-out) 2;
+}
+
+/*
+  Brand panel: a navy ground with two slow brand-blue glows drifting behind
+  the content. Used for hero and summary cards that should stand out.
+*/
+.brand-panel {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--retail-brand) 0%, #0b1626 100%);
+  box-shadow: 0 24px 48px -28px rgba(15, 27, 45, 0.6);
+}
+.brand-panel::before,
+.brand-panel::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  border-radius: 9999px;
+  filter: blur(48px);
+  pointer-events: none;
+}
+.brand-panel::before {
+  width: 18rem;
+  height: 18rem;
+  top: -6rem;
+  right: -4rem;
+  background: rgba(37, 99, 235, 0.55);
+  animation: drift 14s ease-in-out infinite;
+}
+.brand-panel::after {
+  width: 20rem;
+  height: 20rem;
+  bottom: -8rem;
+  left: 20%;
+  background: rgba(143, 160, 188, 0.22);
+  animation: drift 18s ease-in-out -6s infinite;
+}
+
+/* Filter chips: quick colour and lift change, no layout shift. */
+.chip {
+  transition:
+    background-color 0.25s ease,
+    color 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+.chip:hover {
+  box-shadow: 0 6px 14px -10px rgba(15, 27, 45, 0.5);
 }
 
 /* Loading placeholders: a light sweep across the muted fill. */
@@ -337,7 +391,7 @@
 /* Press feedback: a gentle squeeze, like pressing a lens cap. */
 @media (prefers-reduced-motion: no-preference) {
   .press {
-    transition: transform 0.15s ease-retail-out;
+    transition: transform 0.15s var(--ease-retail-out);
   }
   .press:active {
     transform: scale(0.97);
@@ -443,7 +497,9 @@
   .float,
   .drift,
   .ring-pulse,
-  .shimmer {
+  .shimmer,
+  .brand-panel::before,
+  .brand-panel::after {
     animation: none;
   }
 

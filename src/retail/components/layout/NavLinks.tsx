@@ -31,11 +31,22 @@ const NAV: NavItem[] = [
 ];
 
 /** Left-to-right order of the app. Moving further along slides the new page in from the right. */
-const FLOW = ["/retail", "/retail/orders", "/retail/orders/new", "/retail/inventory", "/retail/expenses", "/retail/reports", "/retail/settings"];
+const FLOW = [
+  "/retail",
+  "/retail/orders",
+  "/retail/orders/new",
+  "/retail/inventory",
+  "/retail/expenses",
+  "/retail/reports",
+  "/retail/settings",
+];
 
 function isActive(pathname: string, href: string): boolean {
   if (href === "/retail") return pathname === "/retail";
-  return pathname === href || (pathname.startsWith(`${href}/`) && pathname !== "/retail/orders/new");
+  return (
+    pathname === href ||
+    (pathname.startsWith(`${href}/`) && pathname !== "/retail/orders/new")
+  );
 }
 
 function currentFlowIndex(pathname: string): number {
@@ -60,14 +71,14 @@ export function SidebarNav() {
             aria-current={active ? "page" : undefined}
             transitionTypes={[directionTo(href, fromIndex)]}
             className={cn(
-              "group relative flex h-10 items-center gap-3 rounded-retail-xl px-3 text-[0.95rem] font-medium text-retail-muted-foreground transition-colors hover:bg-retail-muted hover:text-retail-foreground",
-              active && "bg-retail-muted text-retail-foreground",
+              "group rounded-retail-xl relative flex h-10 items-center gap-3 px-3 text-[0.95rem] font-medium text-white/65 transition-colors hover:bg-white/10 hover:text-white",
+              active && "bg-white/12 text-white",
             )}
           >
             <span
               aria-hidden
               className={cn(
-                "absolute top-2 bottom-2 left-0 w-[3px] rounded-full coating transition-transform duration-300 ease-retail-out",
+                "ease-retail-out absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-white transition-transform duration-300",
                 active ? "scale-y-100" : "scale-y-0",
               )}
             />
@@ -80,7 +91,14 @@ export function SidebarNav() {
   );
 }
 
-const MOBILE = [NAV[0], NAV[1], { href: "/retail/orders/new", label: "New", icon: PlusIcon }, NAV[2], NAV[3], NAV[4]];
+const MOBILE = [
+  NAV[0],
+  NAV[1],
+  { href: "/retail/orders/new", label: "New", icon: PlusIcon },
+  NAV[2],
+  NAV[3],
+  NAV[4],
+];
 
 export function MobileNav() {
   const pathname = usePathname();
@@ -88,7 +106,7 @@ export function MobileNav() {
   return (
     <nav
       aria-label="Main"
-      className="no-print fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t bg-retail-card/90 px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden"
+      className="no-print bg-retail-card/90 fixed inset-x-0 bottom-0 z-40 grid grid-cols-6 border-t px-1 pb-[env(safe-area-inset-bottom)] backdrop-blur-lg lg:hidden"
     >
       {MOBILE.map(({ href, label, icon: Icon }) => {
         const isNew = href === "/retail/orders/new";
@@ -100,7 +118,7 @@ export function MobileNav() {
             aria-current={active ? "page" : undefined}
             transitionTypes={[directionTo(href, fromIndex)]}
             className={cn(
-              "relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium text-retail-muted-foreground transition-colors",
+              "text-retail-muted-foreground relative flex h-16 flex-col items-center justify-center gap-1 text-[11px] font-medium transition-colors",
               active && "text-retail-foreground",
             )}
           >
@@ -108,15 +126,17 @@ export function MobileNav() {
               <span
                 aria-hidden
                 className={cn(
-                  "absolute top-0 h-[3px] w-8 rounded-b-full coating transition-transform duration-300 ease-retail-out",
+                  "coating ease-retail-out absolute top-0 h-[3px] w-8 rounded-b-full transition-transform duration-300",
                   active ? "scale-x-100" : "scale-x-0",
                 )}
               />
             )}
             <span
               className={cn(
-                "grid place-items-center rounded-full transition-transform duration-300 ease-retail-out motion-safe:active:scale-90",
-                isNew ? "ring-pulse size-9 bg-retail-primary text-retail-primary-foreground shadow-lg" : "size-6",
+                "ease-retail-out grid place-items-center rounded-full transition-transform duration-300 motion-safe:active:scale-90",
+                isNew
+                  ? "ring-pulse bg-retail-primary text-retail-primary-foreground size-9 shadow-lg"
+                  : "size-6",
                 active && !isNew && "-translate-y-0.5 motion-safe:scale-110",
               )}
             >
