@@ -10,16 +10,11 @@ import {
 import { EmptyState } from "@/retail/components/shared/EmptyState";
 import { MonthNav, parseMonth } from "@/retail/components/shared/MonthNav";
 import { PageHeader } from "@/retail/components/shared/PageHeader";
-import {
-  expensesByCategory,
-  listExpenses,
-} from "@/retail/features/expenses/queries";
+import { listExpenses } from "@/retail/features/expenses/queries";
+import { expensesByCategory } from "@/retail/features/expenses/totals";
 import { MonthChart } from "@/retail/features/reports/components/MonthChart";
-import {
-  byMonth,
-  getDailyTotals,
-  sumTotals,
-} from "@/retail/features/reports/queries";
+import { getDailyTotals } from "@/retail/features/reports/queries";
+import { byMonth, sumTotals } from "@/retail/features/reports/totals";
 import { getSettings } from "@/retail/features/settings/queries";
 import {
   formatDate,

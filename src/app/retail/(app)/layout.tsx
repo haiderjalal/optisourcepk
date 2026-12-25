@@ -4,6 +4,7 @@ import { AppShell } from "@/retail/components/layout/AppShell";
 import { OptiSourceMark } from "@/retail/components/shared/OptiSourceMark";
 import { Button } from "@/retail/components/ui/button";
 import { signOut } from "@/retail/features/auth/actions";
+import { SignOutForm } from "@/retail/features/auth/components/SignOutForm";
 import { getSettings } from "@/retail/features/settings/queries";
 import { createClient } from "@/retail/lib/supabase/server";
 
@@ -30,11 +31,11 @@ export default async function AppLayout({ children }: { children: ReactNode }) {
             Your account is created, but the shop owner has not given it access
             yet. Ask them to add you, then sign in again.
           </p>
-          <form action={signOut} className="mt-6">
+          <SignOutForm action={signOut} className="mt-6">
             <Button type="submit" variant="outline" className="w-full">
               Sign out
             </Button>
-          </form>
+          </SignOutForm>
         </div>
       </main>
     );

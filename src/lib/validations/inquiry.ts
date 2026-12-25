@@ -109,3 +109,9 @@ export const BUSINESS_TYPES: {
   { value: "distributor", label: "Distributor / reseller" },
   { value: "other", label: "Something else" },
 ];
+
+/**
+ * Client-made id for one inquiry. The same id is sent on every retry, so the
+ * server can tell a repeat from a new request.
+ */
+export const inquiryRequestIdSchema = z.uuid();

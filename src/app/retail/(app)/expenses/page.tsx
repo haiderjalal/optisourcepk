@@ -6,10 +6,8 @@ import { PageHeader } from "@/retail/components/shared/PageHeader";
 import { PAYMENT_METHODS } from "@/retail/constants/app";
 import { DeleteExpenseButton } from "@/retail/features/expenses/components/DeleteExpenseButton";
 import { ExpenseForm } from "@/retail/features/expenses/components/ExpenseForm";
-import {
-  expensesByCategory,
-  listExpenses,
-} from "@/retail/features/expenses/queries";
+import { listExpenses } from "@/retail/features/expenses/queries";
+import { expensesByCategory } from "@/retail/features/expenses/totals";
 import { getSettings } from "@/retail/features/settings/queries";
 import {
   formatDate,

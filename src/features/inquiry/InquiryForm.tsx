@@ -19,6 +19,9 @@ import {
   inquirySchema,
   type InquiryInput,
 } from "@/lib/validations/inquiry";
+import { newInquiryRequestId, queueInquiry } from "./offline/inquiryOutbox";
+import { PendingInquiriesNotice } from "./offline/PendingInquiriesNotice";
+import type { InquiryRequestBody } from "./offline/inquiryStore";
 import { blobToBase64 } from "./voiceNoteEncoding";
 import { speakAloud, submissionSpeech } from "./spokenConfirmation";
 import { useQuoteItems } from "./useQuoteItems";
@@ -30,7 +33,13 @@ type Status =
   | { kind: "idle" }
   | { kind: "sending" }
   | { kind: "sent"; reference?: string; message: string }
+  | { kind: "queued" }
   | { kind: "failed"; message: string };
+
+const VOICE_NEEDS_CONNECTION =
+  "Voice messages need a connection. Reconnect to send your recording, or type your request instead.";
+const UNREACHABLE_MESSAGE =
+  "We could not reach the server. Check your connection, or send us a WhatsApp message instead.";
 
 export function InquiryForm() {
   const { lines, count, clear } = useQuoteItems();
@@ -55,6 +64,11 @@ export function InquiryForm() {
 
     let voiceNote: { mimeType: string; data: string } | undefined;
     if (recorder.note) {
+      // A recording is too large to keep on the device, so it needs a connection.
+      if (!navigator.onLine) {
+        setStatus({ kind: "failed", message: VOICE_NEEDS_CONNECTION });
+        return;
+      }
       try {
         voiceNote = {
           mimeType: recorder.note.mimeType,
@@ -70,11 +84,21 @@ export function InquiryForm() {
       }
     }
 
+    // A new id for each submission. A request that cannot be sent is kept with
+    // its id, so retries of that exact request are recognised by the server.
+    const requestId = newInquiryRequestId();
+    const requestBody: InquiryRequestBody = { form: values, lines };
+
+    if (!voiceNote && !navigator.onLine) {
+      await keepForLater(requestId, requestBody);
+      return;
+    }
+
     try {
       const response = await fetch("/api/inquiries", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...values, lines, voiceNote }),
+        body: JSON.stringify({ ...values, lines, voiceNote, requestId }),
       });
 
       const body = (await response.json()) as ApiResponse<{
@@ -101,12 +125,25 @@ export function InquiryForm() {
       clear();
       recorder.discard();
     } catch {
-      setStatus({
-        kind: "failed",
-        message:
-          "We could not reach the server. Check your connection, or send us a WhatsApp message instead.",
-      });
+      if (voiceNote) {
+        setStatus({ kind: "failed", message: UNREACHABLE_MESSAGE });
+        return;
+      }
+      await keepForLater(requestId, requestBody);
     }
+  }
+
+  /** Saves a text-only inquiry on this device to send when the connection allows. */
+  async function keepForLater(requestId: string, body: InquiryRequestBody) {
+    const saved = await queueInquiry(requestId, body);
+    if (!saved) {
+      setStatus({ kind: "failed", message: UNREACHABLE_MESSAGE });
+      return;
+    }
+    setStatus({ kind: "queued" });
+    reset();
+    clear();
+    recorder.discard();
   }
 
   if (status.kind === "sent") {
@@ -164,6 +201,8 @@ export function InquiryForm() {
       noValidate
       className="rounded-card border-navy-100 border bg-white p-6 sm:p-8"
     >
+      <PendingInquiriesNotice />
+
       <h2 className="text-xl font-bold">Your details</h2>
       <p className="text-navy-500 mt-2 text-sm">
         We supply the trade only. Tell us about your business and we will come
@@ -309,6 +348,19 @@ export function InquiryForm() {
 
       <div aria-live="assertive">
         <AnimatePresence>
+          {status.kind === "queued" && (
+            <motion.p
+              initial={{ opacity: 0, y: -6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0 }}
+              role="status"
+              className="mt-6 flex items-start gap-2.5 rounded-xl bg-amber-50 p-4 text-sm text-amber-900"
+            >
+              <AlertCircle className="mt-0.5 size-4 shrink-0" aria-hidden />
+              Your inquiry is saved on this device. It will be sent
+              automatically when you are online.
+            </motion.p>
+          )}
           {status.kind === "failed" && (
             <motion.p
               initial={{ opacity: 0, y: -6 }}

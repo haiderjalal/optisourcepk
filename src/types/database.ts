@@ -590,6 +590,10 @@ export interface Database {
       business_totals: View<BusinessTotalsRow>;
     };
     Functions: {
+      claim_inquiry_request: {
+        Args: { p_request: string; p_reference: string };
+        Returns: string;
+      };
       adjust_stock: {
         Args: {
           p_product_id: string;

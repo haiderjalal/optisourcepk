@@ -28,7 +28,8 @@ import {
   listOrders,
 } from "@/retail/features/orders/queries";
 import { followUpMessage } from "@/retail/features/orders/whatsapp";
-import { getDailyTotals, sumTotals } from "@/retail/features/reports/queries";
+import { getDailyTotals } from "@/retail/features/reports/queries";
+import { sumTotals } from "@/retail/features/reports/totals";
 import { getSettings } from "@/retail/features/settings/queries";
 import {
   formatInstant,
