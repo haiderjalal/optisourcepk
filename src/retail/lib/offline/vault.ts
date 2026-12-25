@@ -7,15 +7,18 @@ import {
   sealText,
 } from "@/retail/lib/offline/crypto";
 
+import type { QueuedEntry } from "@/retail/features/offline/outboxTypes";
 import type { SealedPayload } from "@/retail/lib/offline/crypto";
 import type { ShopSnapshot } from "@/retail/features/offline/types";
 
-// The vault is one IndexedDB database holding the encryption key and the
-// sealed snapshot. Clearing it (at sign-out) destroys both, so the data cannot
-// be recovered from the device afterwards.
+// The vault is one IndexedDB database holding the encryption key, the sealed
+// shop snapshot, and the queue of changes not yet sent. Clearing the vault at
+// sign-out destroys all of it. Ending a session clears only the snapshot, so
+// unsent changes survive until the person signs in again.
 const DB_NAME = "retail-offline";
-const DB_VERSION = 1;
-const STORE = "vault";
+const DB_VERSION = 2;
+const VAULT = "vault";
+const OUTBOX = "outbox";
 const KEY_RECORD = "key";
 const SNAPSHOT_RECORD = "snapshot";
 
@@ -23,10 +26,19 @@ interface StoredSnapshot extends SealedPayload {
   savedAt: string;
 }
 
+interface StoredEntry extends SealedPayload {
+  opId: string;
+  createdAt: string;
+}
+
 function openDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, DB_VERSION);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE);
+    request.onupgradeneeded = () => {
+      const db = request.result;
+      if (!db.objectStoreNames.contains(VAULT)) db.createObjectStore(VAULT);
+      if (!db.objectStoreNames.contains(OUTBOX)) db.createObjectStore(OUTBOX);
+    };
     request.onsuccess = () => {
       const db = request.result;
       // Let a sign-out in another tab delete the database without waiting on this one.
@@ -39,12 +51,13 @@ function openDatabase(): Promise<IDBDatabase> {
 
 function runRequest<T>(
   db: IDBDatabase,
+  store: string,
   mode: IDBTransactionMode,
-  operation: (store: IDBObjectStore) => IDBRequest<T>,
+  operation: (objectStore: IDBObjectStore) => IDBRequest<T>,
 ): Promise<T> {
   return new Promise((resolve, reject) => {
-    const transaction = db.transaction(STORE, mode);
-    const request = operation(transaction.objectStore(STORE));
+    const transaction = db.transaction(store, mode);
+    const request = operation(transaction.objectStore(store));
     transaction.oncomplete = () => resolve(request.result);
     transaction.onerror = () => reject(transaction.error);
     transaction.onabort = () => reject(transaction.error);
@@ -54,12 +67,13 @@ function runRequest<T>(
 async function getOrCreateKey(db: IDBDatabase): Promise<CryptoKey> {
   const existing = await runRequest<CryptoKey | undefined>(
     db,
+    VAULT,
     "readonly",
     (s) => s.get(KEY_RECORD),
   );
   if (existing) return existing;
   const key = await generateVaultKey();
-  await runRequest(db, "readwrite", (s) => s.put(key, KEY_RECORD));
+  await runRequest(db, VAULT, "readwrite", (s) => s.put(key, KEY_RECORD));
   return key;
 }
 
@@ -70,7 +84,9 @@ export async function saveShopSnapshot(snapshot: ShopSnapshot): Promise<void> {
     const key = await getOrCreateKey(db);
     const sealed = await sealText(key, JSON.stringify(snapshot));
     const record: StoredSnapshot = { ...sealed, savedAt: snapshot.savedAt };
-    await runRequest(db, "readwrite", (s) => s.put(record, SNAPSHOT_RECORD));
+    await runRequest(db, VAULT, "readwrite", (s) =>
+      s.put(record, SNAPSHOT_RECORD),
+    );
   } finally {
     db.close();
   }
@@ -81,10 +97,10 @@ export async function loadShopSnapshot(): Promise<ShopSnapshot | null> {
   const db = await openDatabase();
   try {
     const [record, key] = await Promise.all([
-      runRequest<StoredSnapshot | undefined>(db, "readonly", (s) =>
+      runRequest<StoredSnapshot | undefined>(db, VAULT, "readonly", (s) =>
         s.get(SNAPSHOT_RECORD),
       ),
-      runRequest<CryptoKey | undefined>(db, "readonly", (s) =>
+      runRequest<CryptoKey | undefined>(db, VAULT, "readonly", (s) =>
         s.get(KEY_RECORD),
       ),
     ]);
@@ -92,8 +108,8 @@ export async function loadShopSnapshot(): Promise<ShopSnapshot | null> {
 
     const snapshot = await openSealed(key, record);
     if (!snapshot || snapshot.version !== SNAPSHOT_VERSION) {
-      // A copy from an older app version, or one that fails to open, is useless. Drop it.
-      await clearShopVault();
+      // An old or unreadable copy is useless. Drop it, but keep any unsent changes.
+      await clearSavedSnapshot();
       return null;
     }
     return snapshot;
@@ -116,14 +132,26 @@ async function openSealed(
   }
 }
 
+/** Removes the saved shop data only. Used when a session ends; unsent changes are kept. */
+export async function clearSavedSnapshot(): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await runRequest(db, VAULT, "readwrite", (s) => s.delete(SNAPSHOT_RECORD));
+  } finally {
+    db.close();
+  }
+}
+
 /**
- * Removes the key and the snapshot. Records are cleared in a transaction first,
- * so the key is gone even if the database itself is still held open elsewhere.
+ * Removes everything on this device: the key, the saved shop data and the
+ * unsent changes. Clearing in a transaction first means the key is gone even if
+ * the database is still held open elsewhere.
  */
 export async function clearShopVault(): Promise<void> {
   try {
     const db = await openDatabase();
-    await runRequest(db, "readwrite", (s) => s.clear());
+    await runRequest(db, VAULT, "readwrite", (s) => s.clear());
+    await runRequest(db, OUTBOX, "readwrite", (s) => s.clear());
     db.close();
   } catch (cause) {
     logger.warn("Offline copy could not be cleared", {
@@ -144,10 +172,69 @@ export async function savedSnapshotTime(): Promise<string | null> {
   try {
     const record = await runRequest<StoredSnapshot | undefined>(
       db,
+      VAULT,
       "readonly",
       (s) => s.get(SNAPSHOT_RECORD),
     );
     return record?.savedAt ?? null;
+  } finally {
+    db.close();
+  }
+}
+
+// ─── Unsent changes ─────────────────────────────────────────────────────────
+
+/** Every queued change, oldest first. Entries that cannot be opened are dropped. */
+export async function readQueuedEntries(): Promise<QueuedEntry[]> {
+  const db = await openDatabase();
+  try {
+    const [records, key] = await Promise.all([
+      runRequest<StoredEntry[]>(db, OUTBOX, "readonly", (s) => s.getAll()),
+      runRequest<CryptoKey | undefined>(db, VAULT, "readonly", (s) =>
+        s.get(KEY_RECORD),
+      ),
+    ]);
+    if (!key) return [];
+
+    const entries: QueuedEntry[] = [];
+    for (const record of records) {
+      try {
+        entries.push(JSON.parse(await openText(key, record)) as QueuedEntry);
+      } catch {
+        logger.error("Unsent change could not be opened", {
+          reason: "decrypt",
+        });
+      }
+    }
+    return entries.sort((a, b) => (a.op.createdAt < b.op.createdAt ? -1 : 1));
+  } finally {
+    db.close();
+  }
+}
+
+/** Stores or replaces one queued change. */
+export async function writeQueuedEntry(entry: QueuedEntry): Promise<void> {
+  const db = await openDatabase();
+  try {
+    const key = await getOrCreateKey(db);
+    const sealed = await sealText(key, JSON.stringify(entry));
+    const record: StoredEntry = {
+      ...sealed,
+      opId: entry.op.opId,
+      createdAt: entry.op.createdAt,
+    };
+    await runRequest(db, OUTBOX, "readwrite", (s) =>
+      s.put(record, entry.op.opId),
+    );
+  } finally {
+    db.close();
+  }
+}
+
+export async function deleteQueuedEntry(opId: string): Promise<void> {
+  const db = await openDatabase();
+  try {
+    await runRequest(db, OUTBOX, "readwrite", (s) => s.delete(opId));
   } finally {
     db.close();
   }

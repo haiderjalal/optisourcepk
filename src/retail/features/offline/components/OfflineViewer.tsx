@@ -8,7 +8,9 @@ import { OfflineCustomers } from "@/retail/features/offline/components/OfflineCu
 import { OfflineDashboard } from "@/retail/features/offline/components/OfflineDashboard";
 import { OfflineExpenses } from "@/retail/features/offline/components/OfflineExpenses";
 import { OfflineFrame } from "@/retail/features/offline/components/OfflineFrame";
+import { OfflineNewOrder } from "@/retail/features/offline/components/OfflineNewOrder";
 import { OfflineNotice } from "@/retail/features/offline/components/OfflineNotice";
+import { OfflineOutbox } from "@/retail/features/offline/components/OfflineOutbox";
 import { OfflineOrderDetail } from "@/retail/features/offline/components/OfflineOrderDetail";
 import { OfflineOrders } from "@/retail/features/offline/components/OfflineOrders";
 import { OfflineReports } from "@/retail/features/offline/components/OfflineReports";
@@ -73,6 +75,7 @@ export function OfflineViewer() {
   };
   return (
     <OfflineFrame shop={shop} live={state.live}>
+      <OfflineOutbox />
       {renderRoute(resolveOfflineRoute(pathname ?? ""), shop)}
     </OfflineFrame>
   );
@@ -86,6 +89,8 @@ function renderRoute(route: OfflineRoute, shop: OfflineShop) {
       return <OfflineOrders shop={shop} />;
     case "order":
       return <OfflineOrderDetail shop={shop} orderId={route.id} />;
+    case "new-order":
+      return <OfflineNewOrder shop={shop} />;
     case "stock":
       return <OfflineStock shop={shop} />;
     case "customers":

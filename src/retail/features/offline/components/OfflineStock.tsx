@@ -8,6 +8,7 @@ import {
   isLowStock,
   stockSummary,
 } from "@/retail/features/offline/snapshotViews";
+import { OfflineStockStepper } from "@/retail/features/offline/components/OfflineStockStepper";
 import { formatMoney } from "@/retail/lib/format";
 import { cn } from "@/retail/lib/utils";
 
@@ -127,6 +128,7 @@ export function OfflineStock({ shop }: { shop: OfflineShop }) {
                     {money(item.price)}
                   </span>
                 </span>
+                <OfflineStockStepper itemId={item.id} label={item.name} />
               </li>
             ))}
           </ul>

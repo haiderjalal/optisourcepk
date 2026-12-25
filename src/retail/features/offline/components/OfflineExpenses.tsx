@@ -12,6 +12,7 @@ import {
   shiftMonth,
   todayIn,
 } from "@/retail/lib/format";
+import { OfflineExpenseForm } from "@/retail/features/offline/components/OfflineExpenseForm";
 import { cn } from "@/retail/lib/utils";
 
 import type { OfflineShop } from "@/retail/features/offline/types";
@@ -55,6 +56,8 @@ export function OfflineExpenses({ shop }: { shop: OfflineShop }) {
           </NavButton>
         </div>
       </div>
+
+      <OfflineExpenseForm today={todayIn(settings.timezone)} />
 
       <div className="card-surface p-5">
         <p className="text-retail-muted-foreground text-xs font-medium">

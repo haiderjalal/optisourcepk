@@ -9,6 +9,7 @@ export type OfflineRoute =
   | { name: "dashboard" }
   | { name: "orders" }
   | { name: "order"; id: string }
+  | { name: "new-order" }
   | { name: "stock" }
   | { name: "customers" }
   | { name: "customer"; id: string }
@@ -27,6 +28,7 @@ export function resolveOfflineRoute(pathname: string): OfflineRoute {
   if (!first) return { name: "dashboard" };
   if (first === "orders") {
     if (!second) return { name: "orders" };
+    if (second === "new") return { name: "new-order" };
     return UUID_PATTERN.test(second)
       ? { name: "order", id: second }
       : { name: "unknown" };

@@ -32,6 +32,7 @@ const RETAIL_PUBLIC_PATHS = new Set([
   "/retail/offline",
   "/retail/manifest.webmanifest",
   "/retail/snapshot",
+  "/retail/sync",
 ]);
 
 function isPublicRetailPath(pathname: string): boolean {

@@ -8,6 +8,7 @@ import { balanceOf, paidOf } from "@/retail/features/offline/snapshotViews";
 import { formatDate, formatInstant, formatMoney } from "@/retail/lib/format";
 
 import { OfflineNotice } from "@/retail/features/offline/components/OfflineNotice";
+import { OfflineOrderActions } from "@/retail/features/offline/components/OfflineOrderActions";
 
 import type { OfflineShop } from "@/retail/features/offline/types";
 import type { RxSource } from "@/retail/types/domain";
@@ -138,6 +139,13 @@ export function OfflineOrderDetail({
           />
         </dl>
       </section>
+
+      <OfflineOrderActions
+        orderId={order.id}
+        status={order.status}
+        balance={balance}
+        currency={settings.currency}
+      />
 
       {order.payments.length > 0 && (
         <section

@@ -4,6 +4,7 @@ import { EmptyState } from "@/retail/components/shared/EmptyState";
 import { Input } from "@/retail/components/ui/input";
 import { cn } from "@/retail/lib/utils";
 import { OfflineOrderRow } from "@/retail/features/offline/components/OfflineOrderRow";
+import { offlineHref } from "@/retail/features/offline/offlineRoutes";
 import { filterOrders } from "@/retail/features/offline/snapshotViews";
 
 import type { OrderFilter } from "@/retail/features/offline/snapshotViews";
@@ -34,6 +35,13 @@ export function OfflineOrders({ shop }: { shop: OfflineShop }) {
           Orders saved on this device, newest first within each status.
         </p>
       </div>
+
+      <a
+        href={offlineHref("/orders/new")}
+        className="bg-retail-foreground text-retail-background rounded-retail-lg inline-flex h-10 items-center self-start px-4 text-sm font-medium"
+      >
+        New order
+      </a>
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div
