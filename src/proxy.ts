@@ -25,7 +25,21 @@ import { SESSION_COOKIE_OPTIONS } from "@/lib/supabase/cookies";
  */
 
 const LOGIN_PATH = "/shop/login";
-const RETAIL_PUBLIC_PREFIX = "/retail/i/";
+// Public retail paths. The offline viewer and manifest must load without a
+// session; /retail/snapshot authenticates itself and answers 401 as JSON.
+const RETAIL_PUBLIC_PREFIXES = ["/retail/i/", "/retail/offline/"];
+const RETAIL_PUBLIC_PATHS = new Set([
+  "/retail/offline",
+  "/retail/manifest.webmanifest",
+  "/retail/snapshot",
+]);
+
+function isPublicRetailPath(pathname: string): boolean {
+  return (
+    RETAIL_PUBLIC_PATHS.has(pathname) ||
+    RETAIL_PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix))
+  );
+}
 
 export async function proxy(request: NextRequest): Promise<NextResponse> {
   let response = NextResponse.next({ request });
@@ -35,9 +49,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
 
   // Without configuration there is no session to check. Fail closed: send
   // everything to the login page, which reports the misconfiguration, rather
-  // than leaving the back-office reachable.
+  // than leaving the back-office reachable. Public assets stay open.
   if (!url || !key) {
-    if (request.nextUrl.pathname === LOGIN_PATH) return response;
+    const { pathname } = request.nextUrl;
+    if (pathname === LOGIN_PATH || isPublicRetailPath(pathname))
+      return response;
     return NextResponse.redirect(new URL(LOGIN_PATH, request.url));
   }
 
@@ -68,7 +84,7 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
   const { pathname } = request.nextUrl;
 
   // /retail/i/* is the public WhatsApp invoice link: it must open without a sign-in.
-  const isPublic = pathname.startsWith(RETAIL_PUBLIC_PREFIX);
+  const isPublic = isPublicRetailPath(pathname);
 
   if (!user && pathname !== LOGIN_PATH && !isPublic) {
     const target = new URL(LOGIN_PATH, request.url);

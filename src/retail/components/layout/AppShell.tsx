@@ -8,6 +8,7 @@ import { MobileNav, SidebarNav } from "@/retail/components/layout/NavLinks";
 import { SearchCommand } from "@/retail/components/layout/SearchCommand";
 import { buttonVariants } from "@/retail/components/ui/button";
 import { signOut } from "@/retail/features/auth/actions";
+import { SignOutForm } from "@/retail/features/auth/components/SignOutForm";
 import { cn } from "@/retail/lib/utils";
 
 import type { ShopSettings } from "@/retail/types/domain";
@@ -83,14 +84,14 @@ export function AppShell({
         <div className="relative">
           <SidebarNav />
         </div>
-        <form action={signOut} className="relative mt-auto">
+        <SignOutForm action={signOut} className="relative mt-auto">
           <button
             type="submit"
             className="rounded-retail-xl flex h-10 w-full items-center gap-3 px-3 text-sm text-white/65 transition-colors hover:bg-white/10 hover:text-white"
           >
             <LogOutIcon className="size-[18px]" /> Sign out
           </button>
-        </form>
+        </SignOutForm>
       </aside>
 
       <div className="min-w-0">
