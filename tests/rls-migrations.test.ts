@@ -54,10 +54,22 @@ describe("row level security", () => {
     ).toEqual([]);
   });
 
-  it("grants nothing to the anonymous role", () => {
+  // Visitors have no session, so an unauthenticated inquiry can only reach the
+  // database by running this one function. Every other anonymous grant is refused.
+  const ANON_ALLOWED_FUNCTIONS = ["claim_inquiry_request"];
+
+  it("grants the anonymous role only the inquiry claim function", () => {
     const anonGrants = [...sql.matchAll(/grant\s[^;]*;/gi)]
       .map((match) => match[0])
-      .filter((grant) => /\bto\s+[^;]*\banon\b/i.test(grant));
+      .filter((grant) => /\bto\s+[^;]*\banon\b/i.test(grant))
+      .filter(
+        (grant) =>
+          !ANON_ALLOWED_FUNCTIONS.some((name) =>
+            new RegExp(`on\\s+function\\s+public\\.${name}\\(`, "i").test(
+              grant,
+            ),
+          ),
+      );
 
     expect(anonGrants).toEqual([]);
   });

@@ -3,15 +3,38 @@ import { z } from "zod";
 import { logger } from "@/lib/logger";
 import { clientKey, rateLimit } from "@/lib/rateLimit";
 import { readJsonBody } from "@/lib/request-body";
-import { inquirySchema } from "@/lib/validations/inquiry";
+import {
+  inquiryRequestIdSchema,
+  inquirySchema,
+} from "@/lib/validations/inquiry";
 import {
   acceptInquiry,
   notifyInquiry,
   type AcceptedInquiry,
 } from "@/services/inquiry.service";
+import { claimInquiryRequest } from "@/services/inquiry-claim";
 import type { ApiResponse } from "@/types/api";
 
 type Body = ApiResponse<Pick<AcceptedInquiry, "reference">>;
+
+const RECEIVED_MESSAGE =
+  "Your inquiry has been received. We will be in touch within one working day. If you do not hear from us, please call us directly.";
+
+/**
+ * Reads the optional request id a device sends on every retry. Returns `ok: false`
+ * only when an id is present but malformed, which a correct client never sends.
+ */
+function readRequestId(
+  value: unknown,
+): { ok: true; requestId?: string } | { ok: false } {
+  if (typeof value !== "object" || value === null || !("requestId" in value)) {
+    return { ok: true };
+  }
+  if (value.requestId === undefined) return { ok: true };
+
+  const parsed = inquiryRequestIdSchema.safeParse(value.requestId);
+  return parsed.success ? { ok: true, requestId: parsed.data } : { ok: false };
+}
 
 /** Room for a 90-second voice message (about 480 KB encoded) plus the text fields. */
 const MAX_BODY_BYTES = 1024 * 1024;
@@ -51,6 +74,15 @@ export async function POST(request: Request): Promise<NextResponse<Body>> {
     );
   }
 
+  const requestIdField = readRequestId(body.value);
+
+  if (!requestIdField.ok) {
+    return NextResponse.json(
+      { success: false, message: "We could not read that request." },
+      { status: 422 },
+    );
+  }
+
   const parsed = inquirySchema.safeParse(body.value);
 
   if (!parsed.success) {
@@ -79,6 +111,21 @@ export async function POST(request: Request): Promise<NextResponse<Body>> {
   try {
     const accepted = acceptInquiry(parsed.data);
 
+    // A retried request (same id) is not emailed again: return the reference it was given.
+    if (requestIdField.requestId) {
+      const claim = await claimInquiryRequest(
+        requestIdField.requestId,
+        accepted.reference,
+      );
+      if (claim.state === "duplicate") {
+        return NextResponse.json({
+          success: true,
+          message: RECEIVED_MESSAGE,
+          data: { reference: claim.reference },
+        });
+      }
+    }
+
     // Delivery runs after the response is sent, so a slow email provider never
     // holds the visitor's request open. `notifyInquiry` logs its own failures,
     // and the reference is in the log either way.
@@ -86,8 +133,7 @@ export async function POST(request: Request): Promise<NextResponse<Body>> {
 
     return NextResponse.json({
       success: true,
-      message:
-        "Your inquiry has been received. We will be in touch within one working day. If you do not hear from us, please call us directly.",
+      message: RECEIVED_MESSAGE,
       data: { reference: accepted.reference },
     });
   } catch (error) {
