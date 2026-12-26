@@ -29,7 +29,9 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
-  reactCompiler: true,
+  // Off: the React Compiler roughly doubled peak build memory (about 4.9 GB to
+  // 2.2 GB on a local build), which the Hostinger build container could not sustain.
+  reactCompiler: false,
   // gzip and brotli on every response (also the default; set so it is explicit).
   compress: true,
   // Images are sent as AVIF or WebP when the browser accepts them (much smaller than JPEG/PNG),
