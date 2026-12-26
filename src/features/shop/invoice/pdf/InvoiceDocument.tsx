@@ -6,6 +6,7 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
+import { PDF_FONT_FAMILY } from "@/features/shop/pdf/pdfFonts";
 import { PDF_COMPANY } from "@/features/shop/pdf/company";
 import { MUTED, NAVY, RULE } from "@/features/shop/pdf/theme";
 import type { InvoicePdfLine, InvoicePdfModel } from "./model";
@@ -43,7 +44,7 @@ const styles = StyleSheet.create({
     paddingBottom: 36,
     paddingHorizontal: 24,
     fontSize: 7.5,
-    fontFamily: "Helvetica",
+    fontFamily: PDF_FONT_FAMILY,
     color: NAVY,
   },
 
@@ -55,7 +56,7 @@ const styles = StyleSheet.create({
 
   invoiceNoSmall: {
     fontSize: 9,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     textAlign: "right",
   },
 
@@ -70,7 +71,7 @@ const styles = StyleSheet.create({
     marginTop: 10,
     marginBottom: 8,
     fontSize: 17,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     textAlign: "center",
     letterSpacing: 1,
   },
@@ -87,7 +88,7 @@ const styles = StyleSheet.create({
   },
   boxLast: { borderRight: `1pt solid ${RULE}` },
   boxLabel: { color: MUTED, fontSize: 6.5, marginBottom: 1 },
-  boxName: { fontSize: 9, fontFamily: "Helvetica-Bold", marginBottom: 2 },
+  boxName: { fontSize: 9, fontFamily: PDF_FONT_FAMILY, fontWeight: "bold", marginBottom: 2 },
   // Tuned by rendering, not derived: react-pdf resolves lineHeight against a
   // larger internal line box than the font size, so 0.65 here lands at about
   // 11pt of leading on 7.5pt text. Anything near 1.2 double-spaces an address.
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
     borderLeft: `1pt solid ${RULE}`,
     borderRight: `1pt solid ${RULE}`,
     paddingVertical: 3,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
   },
   row: {
     flexDirection: "row",
@@ -124,13 +125,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 3,
   },
   patientLabel: { color: MUTED, marginRight: 4 },
-  patientName: { fontFamily: "Helvetica-Bold" },
+  patientName: { fontFamily: PDF_FONT_FAMILY, fontWeight: "bold" },
 
   summaryRow: { flexDirection: "row", marginTop: 6 },
   qtyBlock: { flex: 1, paddingTop: 2 },
   qtyLine: { flexDirection: "row", marginBottom: 2 },
   qtyLabel: { color: MUTED, marginRight: 4 },
-  qtyValue: { fontFamily: "Helvetica-Bold" },
+  qtyValue: { fontFamily: PDF_FONT_FAMILY, fontWeight: "bold" },
 
   totals: { width: "44%" },
   totalRow: {
@@ -142,7 +143,7 @@ const styles = StyleSheet.create({
     borderTop: `1pt solid ${RULE}`,
     marginTop: 2,
     paddingTop: 3,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     fontSize: 8.5,
   },
 
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
     borderTop: `1pt solid ${RULE}`,
     marginTop: 2,
     paddingTop: 3,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     fontSize: 8.5,
   },
 
@@ -181,7 +182,7 @@ const styles = StyleSheet.create({
     right: 0,
     textAlign: "center",
     fontSize: 60,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     color: "#c0392b",
     opacity: 0.16,
   },
@@ -361,7 +362,7 @@ function InvoicePage({
           <View style={styles.headerLine}>
             <Text style={styles.headerLabel}>Company</Text>
             <Text
-              style={[styles.headerValue, { fontFamily: "Helvetica-Bold" }]}
+              style={[styles.headerValue, { fontFamily: PDF_FONT_FAMILY, fontWeight: "bold" }]}
             >
               {model.company.name}
             </Text>
@@ -389,7 +390,7 @@ function InvoicePage({
                 styles.right,
                 {
                   color: "#c0392b",
-                  fontFamily: "Helvetica-Bold",
+                  fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
                   marginTop: 2,
                 },
               ]}

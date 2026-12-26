@@ -1,4 +1,5 @@
 import { Document, Image, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { PDF_FONT_FAMILY } from "@/features/shop/pdf/pdfFonts";
 
 import { formatDate, formatMoney } from "@/retail/lib/format";
 
@@ -45,17 +46,17 @@ const MUTED = "#5b6b7f";
 const LINE = "#dfe4ea";
 
 const s = StyleSheet.create({
-  page: { padding: 28, fontSize: 9, fontFamily: "Helvetica", color: INK },
+  page: { padding: 28, fontSize: 9, fontFamily: PDF_FONT_FAMILY, color: INK },
   row: { flexDirection: "row" },
   between: { flexDirection: "row", justifyContent: "space-between" },
   muted: { color: MUTED },
-  bold: { fontFamily: "Helvetica-Bold" },
-  h1: { fontSize: 15, fontFamily: "Helvetica-Bold" },
+  bold: { fontFamily: PDF_FONT_FAMILY, fontWeight: "bold" },
+  h1: { fontSize: 15, fontFamily: PDF_FONT_FAMILY, fontWeight: "bold" },
   label: { fontSize: 7, color: MUTED, textTransform: "uppercase", letterSpacing: 0.6, marginBottom: 3 },
   section: { marginTop: 14 },
   tableHead: { flexDirection: "row", borderBottomWidth: 1, borderColor: LINE, paddingBottom: 4, color: MUTED, fontSize: 7.5 },
   tableRow: { flexDirection: "row", borderBottomWidth: 0.5, borderColor: LINE, paddingVertical: 5 },
-  mono: { fontFamily: "Courier" },
+  mono: { fontFamily: PDF_FONT_FAMILY },
 });
 
 // Helvetica has no U+2212, so powers use an ASCII hyphen here.
