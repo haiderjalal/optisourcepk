@@ -42,6 +42,9 @@ const nextConfig: NextConfig = {
   },
   // Not advertised to attackers.
   poweredByHeader: false,
+  // Loaded from node_modules at runtime, not bundled: @react-pdf/renderer loads
+  // its own WebAssembly and font data, which breaks when Next bundles it.
+  serverExternalPackages: ["@react-pdf/renderer"],
   experimental: {
     // The generated Tailwind sheet is small. Inlining it removes the extra
     // render-blocking request on a visitor's first page load.
