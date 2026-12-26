@@ -25,8 +25,23 @@ import {
  */
 
 /** A4 in PostScript points. */
+/** A4 portrait in PostScript points. Landscape swaps the two. */
 export const PAGE_WIDTH = 595.28;
 export const PAGE_HEIGHT = 841.89;
+
+export type PageSize = "A4" | "A5";
+export type PageOrientation = "portrait" | "landscape";
+
+export interface PageOptions {
+  size?: PageSize;
+  orientation?: PageOrientation;
+}
+
+/** Points for each size, portrait. */
+const PAGE_DIMENSIONS: Record<PageSize, { width: number; height: number }> = {
+  A4: { width: PAGE_WIDTH, height: PAGE_HEIGHT },
+  A5: { width: 419.53, height: 595.28 },
+};
 export const MARGIN_X = 24;
 export const MARGIN_TOP = 24;
 /** Kept clear at the foot of each page for the footer. */
@@ -108,6 +123,10 @@ export class PdfCanvas {
 
   private readonly pages: { page: PDFPage; footer: string }[] = [];
   private footer = "";
+  /** Size of the current page. A4 portrait until a page says otherwise. */
+  private pageWidth = PAGE_WIDTH;
+  private pageHeight = PAGE_HEIGHT;
+  private pageOptions: Required<PageOptions> = { size: "A4", orientation: "portrait" };
   /** Distance from the top of the current page to the next free line. */
   top = MARGIN_TOP;
 
@@ -134,7 +153,7 @@ export class PdfCanvas {
 
   /** Width of the printable area between the margins. */
   get width(): number {
-    return PAGE_WIDTH - 2 * MARGIN_X;
+    return this.pageWidth - 2 * MARGIN_X;
   }
 
   get left(): number {
@@ -142,7 +161,12 @@ export class PdfCanvas {
   }
 
   get right(): number {
-    return PAGE_WIDTH - MARGIN_X;
+    return this.pageWidth - MARGIN_X;
+  }
+
+  /** Height of the current page. */
+  get height(): number {
+    return this.pageHeight;
   }
 
   /** Footer text printed on every page started from now on. */
@@ -150,10 +174,25 @@ export class PdfCanvas {
     this.footer = text;
   }
 
-  /** Start a new page. The top of the page is the next free line. */
-  addPage(): PDFPage {
-    const page = this.doc.addPage([PAGE_WIDTH, PAGE_HEIGHT]);
+  /**
+   * Start a new page. The top of the page is the next free line. A4 portrait
+   * unless asked otherwise; every measure above follows the page it is on.
+   */
+  addPage(options: PageOptions = {}): PDFPage {
+    const pageOptions: Required<PageOptions> = {
+      size: options.size ?? "A4",
+      orientation: options.orientation ?? "portrait",
+    };
+    const dimensions = PAGE_DIMENSIONS[pageOptions.size];
+    const [width, height] =
+      pageOptions.orientation === "landscape"
+        ? [dimensions.height, dimensions.width]
+        : [dimensions.width, dimensions.height];
+    this.pageOptions = pageOptions;
+    const page = this.doc.addPage([width, height]);
     this.pages.push({ page, footer: this.footer });
+    this.pageWidth = width;
+    this.pageHeight = height;
     this.top = MARGIN_TOP;
     return page;
   }
@@ -166,7 +205,7 @@ export class PdfCanvas {
 
   /** Whether `height` more points fit above the footer on this page. */
   fits(height: number): boolean {
-    return this.top + height <= PAGE_HEIGHT - MARGIN_BOTTOM;
+    return this.top + height <= this.pageHeight - MARGIN_BOTTOM;
   }
 
   /**
@@ -175,7 +214,7 @@ export class PdfCanvas {
    */
   ensure(height: number, onNewPage?: () => void): void {
     if (this.fits(height)) return;
-    this.addPage();
+    this.addPage(this.pageOptions);
     onNewPage?.();
   }
 
@@ -187,7 +226,7 @@ export class PdfCanvas {
       style.align === "right" ? -width : style.align === "center" ? -width / 2 : 0;
     this.page.drawText(value, {
       x: x + offset,
-      y: PAGE_HEIGHT - top - style.size,
+      y: this.pageHeight - top - style.size,
       size: style.size,
       font: style.font,
       color: style.color,
@@ -228,7 +267,7 @@ export class PdfCanvas {
   rect(x: number, top: number, width: number, height: number, color: Ink): void {
     this.page.drawRectangle({
       x,
-      y: PAGE_HEIGHT - top - height,
+      y: this.pageHeight - top - height,
       width,
       height,
       color,
@@ -238,8 +277,8 @@ export class PdfCanvas {
   /** A horizontal rule at `top`, from `x1` to `x2`. */
   hLine(x1: number, x2: number, top: number, thickness: number, color: Ink): void {
     this.page.drawLine({
-      start: { x: x1, y: PAGE_HEIGHT - top },
-      end: { x: x2, y: PAGE_HEIGHT - top },
+      start: { x: x1, y: this.pageHeight - top },
+      end: { x: x2, y: this.pageHeight - top },
       thickness,
       color,
     });
@@ -248,8 +287,8 @@ export class PdfCanvas {
   /** A vertical rule at `x`, from `top1` down to `top2`. */
   vLine(x: number, top1: number, top2: number, thickness: number, color: Ink): void {
     this.page.drawLine({
-      start: { x, y: PAGE_HEIGHT - top1 },
-      end: { x, y: PAGE_HEIGHT - top2 },
+      start: { x, y: this.pageHeight - top1 },
+      end: { x, y: this.pageHeight - top2 },
       thickness,
       color,
     });
@@ -262,6 +301,11 @@ export class PdfCanvas {
     return this.doc.embedPng(new Uint8Array(Buffer.from(match[1], "base64")));
   }
 
+  /** Embed a PNG or JPEG from its bytes. */
+  embedImage(data: Uint8Array, format: "png" | "jpg"): Promise<PDFImage> {
+    return format === "png" ? this.doc.embedPng(data) : this.doc.embedJpg(data);
+  }
+
   /** An image scaled to fit inside a `width` by `height` box at (`x`, `top`). */
   image(img: PDFImage, x: number, top: number, width: number, height: number): void {
     const scale = Math.min(width / img.width, height / img.height);
@@ -269,7 +313,7 @@ export class PdfCanvas {
     const drawHeight = img.height * scale;
     this.page.drawImage(img, {
       x,
-      y: PAGE_HEIGHT - top - drawHeight,
+      y: this.pageHeight - top - drawHeight,
       width: drawWidth,
       height: drawHeight,
     });
@@ -281,6 +325,7 @@ export class PdfCanvas {
     const footerStyle = { font: this.regular, size: 6.5, color: ink("#5b6b84") };
     this.pages.forEach(({ page, footer }, index) => {
       const baseline = 18;
+      const pageWidth = page.getWidth();
       page.drawText(footer, {
         x: MARGIN_X,
         y: baseline,
@@ -290,7 +335,7 @@ export class PdfCanvas {
       });
       const label = `Page ${index + 1} of ${total}`;
       page.drawText(label, {
-        x: PAGE_WIDTH - MARGIN_X - footerStyle.font.widthOfTextAtSize(label, footerStyle.size),
+        x: pageWidth - MARGIN_X - footerStyle.font.widthOfTextAtSize(label, footerStyle.size),
         y: baseline,
         size: footerStyle.size,
         font: footerStyle.font,
