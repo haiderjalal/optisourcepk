@@ -29,7 +29,19 @@ import {
 export const PAGE_WIDTH = 595.28;
 export const PAGE_HEIGHT = 841.89;
 
+export type PageSize = "A4" | "A5";
 export type PageOrientation = "portrait" | "landscape";
+
+export interface PageOptions {
+  size?: PageSize;
+  orientation?: PageOrientation;
+}
+
+/** Points for each size, portrait. */
+const PAGE_DIMENSIONS: Record<PageSize, { width: number; height: number }> = {
+  A4: { width: PAGE_WIDTH, height: PAGE_HEIGHT },
+  A5: { width: 419.53, height: 595.28 },
+};
 export const MARGIN_X = 24;
 export const MARGIN_TOP = 24;
 /** Kept clear at the foot of each page for the footer. */
@@ -114,6 +126,7 @@ export class PdfCanvas {
   /** Size of the current page. A4 portrait until a page says otherwise. */
   private pageWidth = PAGE_WIDTH;
   private pageHeight = PAGE_HEIGHT;
+  private pageOptions: Required<PageOptions> = { size: "A4", orientation: "portrait" };
   /** Distance from the top of the current page to the next free line. */
   top = MARGIN_TOP;
 
@@ -151,18 +164,31 @@ export class PdfCanvas {
     return this.pageWidth - MARGIN_X;
   }
 
+  /** Height of the current page. */
+  get height(): number {
+    return this.pageHeight;
+  }
+
   /** Footer text printed on every page started from now on. */
   setFooter(text: string): void {
     this.footer = text;
   }
 
   /**
-   * Start a new page. The top of the page is the next free line. Portrait
+   * Start a new page. The top of the page is the next free line. A4 portrait
    * unless asked otherwise; every measure above follows the page it is on.
    */
-  addPage(orientation: PageOrientation = "portrait"): PDFPage {
+  addPage(options: PageOptions = {}): PDFPage {
+    const pageOptions: Required<PageOptions> = {
+      size: options.size ?? "A4",
+      orientation: options.orientation ?? "portrait",
+    };
+    const dimensions = PAGE_DIMENSIONS[pageOptions.size];
     const [width, height] =
-      orientation === "landscape" ? [PAGE_HEIGHT, PAGE_WIDTH] : [PAGE_WIDTH, PAGE_HEIGHT];
+      pageOptions.orientation === "landscape"
+        ? [dimensions.height, dimensions.width]
+        : [dimensions.width, dimensions.height];
+    this.pageOptions = pageOptions;
     const page = this.doc.addPage([width, height]);
     this.pages.push({ page, footer: this.footer });
     this.pageWidth = width;
@@ -177,11 +203,6 @@ export class PdfCanvas {
     return current.page;
   }
 
-  /** Orientation for pages started by `ensure`: a page keeps its own. */
-  private get orientation(): PageOrientation {
-    return this.pageWidth > this.pageHeight ? "landscape" : "portrait";
-  }
-
   /** Whether `height` more points fit above the footer on this page. */
   fits(height: number): boolean {
     return this.top + height <= this.pageHeight - MARGIN_BOTTOM;
@@ -193,7 +214,7 @@ export class PdfCanvas {
    */
   ensure(height: number, onNewPage?: () => void): void {
     if (this.fits(height)) return;
-    this.addPage(this.orientation);
+    this.addPage(this.pageOptions);
     onNewPage?.();
   }
 
@@ -278,6 +299,11 @@ export class PdfCanvas {
     const match = dataUrl?.match(/^data:image\/png;base64,(.+)$/);
     if (!match?.[1]) return null;
     return this.doc.embedPng(new Uint8Array(Buffer.from(match[1], "base64")));
+  }
+
+  /** Embed a PNG or JPEG from its bytes. */
+  embedImage(data: Uint8Array, format: "png" | "jpg"): Promise<PDFImage> {
+    return format === "png" ? this.doc.embedPng(data) : this.doc.embedJpg(data);
   }
 
   /** An image scaled to fit inside a `width` by `height` box at (`x`, `top`). */

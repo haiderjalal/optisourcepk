@@ -70,7 +70,7 @@ function drawSheet(c: PdfCanvas, model: StockSheetPdfModel, sheet: StockSheet): 
   c.setFooter(
     `Total on hand${sheet.title ? ` (${sheet.title})` : ""}: ${grandTotal} ${model.unit}`,
   );
-  c.addPage(columnCount > LANDSCAPE_ABOVE_COLUMNS ? "landscape" : "portrait");
+  c.addPage({ orientation: columnCount > LANDSCAPE_ABOVE_COLUMNS ? "landscape" : "portrait" });
 
   drawSheetHeader(c, model, sheet.title);
   drawGrid(c, view, gridSpans(c, columnCount));

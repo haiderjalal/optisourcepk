@@ -1,9 +1,8 @@
-import { createElement } from "react";
-import { renderToBuffer, type DocumentProps } from "@react-pdf/renderer";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
-import { InvoiceDocument, type InvoiceData, type LogoImage } from "@/retail/features/invoice/InvoiceDocument";
+import type { InvoiceData, LogoImage } from "@/retail/features/invoice/InvoiceDocument";
+import { renderRetailInvoicePdf } from "@/retail/features/invoice/render";
 import { logger } from "@/retail/lib/logger";
 import { withinRateLimit } from "@/retail/lib/security/rate-limit";
 import { isBrandingLogoUrl } from "@/retail/lib/security/logo";
@@ -63,9 +62,7 @@ export async function GET(request: Request, { params }: RouteContext<"/retail/i/
 
   const invoice = data as InvoiceData;
   const logo = await fetchLogo(invoice.shop.logo_url, url);
-  const pdf = await renderToBuffer(
-    createElement(InvoiceDocument, { data: invoice, logo }) as React.ReactElement<DocumentProps>,
-  );
+  const pdf = await renderRetailInvoicePdf(invoice, logo);
 
   return new Response(new Uint8Array(pdf), {
     headers: {
