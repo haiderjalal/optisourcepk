@@ -6,6 +6,7 @@ import {
   Text,
   View,
 } from "@react-pdf/renderer";
+import { PDF_FONT_FAMILY } from "@/features/shop/pdf/pdfFonts";
 import { MUTED, NAVY, RULE } from "@/features/shop/pdf/theme";
 import type {
   StockPdfRow,
@@ -70,16 +71,16 @@ const styles = StyleSheet.create({
     paddingBottom: 40,
     paddingHorizontal: 28,
     fontSize: 7.5,
-    fontFamily: "Helvetica",
+    fontFamily: PDF_FONT_FAMILY,
     color: NAVY,
   },
 
   header: { flexDirection: "row", alignItems: "flex-start", marginBottom: 14 },
   logo: { width: 40, height: 26, objectFit: "contain", marginRight: 10 },
-  companyName: { fontFamily: "Helvetica-Bold", fontSize: 10, marginBottom: 2 },
+  companyName: { fontFamily: PDF_FONT_FAMILY, fontWeight: "bold", fontSize: 10, marginBottom: 2 },
   muted: { color: MUTED },
   title: {
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     fontSize: 12,
     letterSpacing: 0.5,
     textAlign: "right",
@@ -88,7 +89,7 @@ const styles = StyleSheet.create({
 
   section: { marginBottom: 12 },
   sectionTitle: {
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     fontSize: 9,
     marginBottom: 4,
   },
@@ -100,7 +101,7 @@ const styles = StyleSheet.create({
     borderLeft: `1pt solid ${RULE}`,
     borderRight: `1pt solid ${RULE}`,
     paddingVertical: 3,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
   },
   row: {
     flexDirection: "row",
@@ -116,7 +117,7 @@ const styles = StyleSheet.create({
     borderLeft: `1pt solid ${RULE}`,
     borderRight: `1pt solid ${RULE}`,
     paddingVertical: 3,
-    fontFamily: "Helvetica-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
   },
   cell: { paddingHorizontal: 3 },
   left: { textAlign: "left" },

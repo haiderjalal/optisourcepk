@@ -1,4 +1,5 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
+import { PDF_FONT_FAMILY } from "@/features/shop/pdf/pdfFonts";
 import type { StockSheet } from "@/services/shop/stock.service";
 import { orientSheet, type SheetLayout } from "../orientation";
 
@@ -31,30 +32,30 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
     paddingHorizontal: 22,
     fontSize: 8,
-    fontFamily: "Times-Roman",
+    fontFamily: PDF_FONT_FAMILY,
     color: INK,
   },
   printedAt: { fontSize: 7, marginBottom: 4 },
   company: {
     fontSize: 16,
-    fontFamily: "Times-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     textAlign: "center",
   },
   address: {
     fontSize: 11,
-    fontFamily: "Times-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     textAlign: "center",
     marginTop: 2,
   },
   title: {
     fontSize: 12,
-    fontFamily: "Times-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     textAlign: "center",
     marginTop: 6,
   },
   product: {
     fontSize: 11,
-    fontFamily: "Times-Bold",
+    fontFamily: PDF_FONT_FAMILY, fontWeight: "bold",
     textAlign: "center",
     marginTop: 3,
     marginBottom: 8,
@@ -70,10 +71,10 @@ const styles = StyleSheet.create({
     paddingVertical: 2.5,
     paddingHorizontal: 3,
   },
-  headCell: { fontFamily: "Times-Bold", textAlign: "center" },
-  rowHead: { fontFamily: "Times-Bold", textAlign: "center" },
+  headCell: { fontFamily: PDF_FONT_FAMILY, fontWeight: "bold", textAlign: "center" },
+  rowHead: { fontFamily: PDF_FONT_FAMILY, fontWeight: "bold", textAlign: "center" },
   qty: { textAlign: "left" },
-  total: { fontFamily: "Times-Bold" },
+  total: { fontFamily: PDF_FONT_FAMILY, fontWeight: "bold" },
   footer: {
     position: "absolute",
     bottom: 12,
