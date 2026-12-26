@@ -1,8 +1,9 @@
 import "server-only";
 
-import { renderToBuffer } from "@react-pdf/renderer";
 import { loadBrandLogo } from "@/features/shop/pdf/brandLogo";
-import { InvoiceBundleDocument, InvoiceDocument } from "./InvoiceDocument";
+import { PdfCanvas } from "@/features/shop/pdf/pdfCanvas";
+import { PDF_COMPANY } from "@/features/shop/pdf/company";
+import { drawInvoice } from "./InvoiceDocument";
 import type { InvoicePdfModel } from "./model";
 
 /**
@@ -12,13 +13,8 @@ import type { InvoicePdfModel } from "./model";
  * to serve the download response today and a WhatsApp document upload later.
  */
 
-export async function renderInvoicePdf(
-  model: InvoicePdfModel,
-): Promise<Buffer> {
-  const logo = await loadBrandLogo();
-  return renderToBuffer(
-    <InvoiceDocument model={model} logo={logo ?? undefined} />,
-  );
+export async function renderInvoicePdf(model: InvoicePdfModel): Promise<Buffer> {
+  return renderInvoices([model], `${model.title} ${model.documentNo}`);
 }
 
 /** Several invoices in one file, in the order given, each on its own page(s). */
@@ -26,14 +22,22 @@ export async function renderInvoiceBundlePdf(
   models: InvoicePdfModel[],
   title: string,
 ): Promise<Buffer> {
-  const logo = await loadBrandLogo();
-  return renderToBuffer(
-    <InvoiceBundleDocument
-      models={models}
-      title={title}
-      logo={logo ?? undefined}
-    />,
-  );
+  return renderInvoices(models, title);
+}
+
+async function renderInvoices(
+  models: InvoicePdfModel[],
+  title: string,
+): Promise<Buffer> {
+  const canvas = await PdfCanvas.create({
+    title,
+    author: PDF_COMPANY.name,
+  });
+  const logo = await canvas.embedPngDataUrl(await loadBrandLogo());
+  for (const model of models) {
+    drawInvoice(canvas, model, logo);
+  }
+  return Buffer.from(await canvas.finish());
 }
 
 /** `OptiSource-Invoice-1042.pdf` — safe on every filesystem. */
