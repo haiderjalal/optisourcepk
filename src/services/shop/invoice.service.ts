@@ -9,6 +9,7 @@ import type {
   RxInvoiceLensesPayload,
 } from "@/lib/validations/shop/invoice";
 import type { Customer, Order, OrderLine } from "@/types/database";
+import { groupBy } from "@/lib/group-by";
 import { describePostgresError } from "./errors";
 import { selectAllPages } from "./paging";
 import { resolveRxProducts, rxProductId } from "./product.service";
@@ -1047,8 +1048,9 @@ export async function listOrdersReadyToInvoice(
   );
   const byShop = new Map<string, ReadyOrdersShop>();
 
+  const linesByOrder = groupBy(lines, (line) => line.order_id);
   for (const order of orders) {
-    const own = lines.filter((l) => l.order_id === order.id);
+    const own = linesByOrder.get(order.id) ?? [];
     // An order with nothing on it would only be refused by the database.
     if (own.length === 0) continue;
     const total = own.reduce((sum, l) => sum + l.line_total, 0);

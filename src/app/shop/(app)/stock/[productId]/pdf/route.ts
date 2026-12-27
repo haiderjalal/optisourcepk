@@ -6,6 +6,8 @@ import {
   renderStockSheetPdf,
   stockSheetFileName,
 } from "@/features/shop/stock/pdf/render";
+import { rateLimitedResponse } from "@/lib/rateLimit";
+import { PDF_RATE_LIMIT } from "@/features/shop/pdf/pdfRateLimit";
 
 /**
  * GET /shop/stock/[productId]/pdf — one lens product's stock sheet as a PDF.
@@ -19,7 +21,9 @@ export async function GET(
   request: Request,
   { params }: RouteContext<"/shop/stock/[productId]/pdf">,
 ): Promise<Response> {
-  await requireUser();
+  const session = await requireUser();
+  const limited = rateLimitedResponse(`shop-pdf:${session.user.id}`, PDF_RATE_LIMIT);
+  if (limited) return limited;
 
   const { productId } = await params;
   const stock = await getProductStock(productId);

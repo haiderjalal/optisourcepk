@@ -35,9 +35,14 @@ export interface RateLimitResult {
  * Fixed-window limiter. Deliberately coarse — it exists to stop a script
  * hammering the inquiry endpoint, not to meter a paid API.
  */
+export interface RateLimitOptions {
+  limit?: number;
+  windowMs?: number;
+}
+
 export function rateLimit(
   key: string,
-  { limit = 5, windowMs = 10 * 60 * 1000 } = {},
+  { limit = 5, windowMs = 10 * 60 * 1000 }: RateLimitOptions = {},
 ): RateLimitResult {
   const now = Date.now();
   sweep(now);
@@ -105,4 +110,17 @@ export function clientAddressFrom(headers: Pick<Headers, "get">): string {
 /** The client address for a route handler's request. See `clientAddressFrom`. */
 export function clientKey(request: Request): string {
   return clientAddressFrom(request.headers);
+}
+
+/**
+ * A 429 response when `key` is over its limit, otherwise null. Use it at the top
+ * of a route handler, so the expensive work never starts for a blocked caller.
+ */
+export function rateLimitedResponse(key: string, options?: RateLimitOptions): Response | null {
+  const result = rateLimit(key, options);
+  if (result.allowed) return null;
+  return new Response("Too many requests. Try again in a minute.", {
+    status: 429,
+    headers: { "Retry-After": String(result.retryAfter) },
+  });
 }

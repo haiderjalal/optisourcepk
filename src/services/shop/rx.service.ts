@@ -12,6 +12,7 @@ import type {
 import { pairEyes } from "@/features/shop/rx/pairs";
 import { describePostgresError } from "./errors";
 import { chunk } from "@/lib/utils";
+import { groupBy } from "@/lib/group-by";
 import { PAGE_SIZE } from "./paging";
 
 /**
@@ -611,8 +612,9 @@ export async function listReadyToInvoice(): Promise<ReadyShop[]> {
   );
   const byShop = new Map<string, ReadyShop>();
 
+  const linesByOrder = groupBy(lines.data ?? [], (line) => line.order_id);
   for (const order of orders) {
-    const own = (lines.data ?? []).filter((l) => l.order_id === order.id);
+    const own = linesByOrder.get(order.id) ?? [];
     const total = own.reduce((sum, l) => sum + l.line_total, 0);
     const shop = byShop.get(order.bill_to_customer_id) ?? {
       customerId: order.bill_to_customer_id,

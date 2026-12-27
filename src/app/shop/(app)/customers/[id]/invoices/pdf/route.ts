@@ -9,6 +9,8 @@ import {
   pdfResponse,
   wantsDownload,
 } from "@/features/shop/pdf/pdfResponse";
+import { rateLimitedResponse } from "@/lib/rateLimit";
+import { PDF_RATE_LIMIT } from "@/features/shop/pdf/pdfRateLimit";
 
 /** Well past any one shop's returns, so none is left out of its invoices. */
 const RETURNS_LIMIT = 500;
@@ -24,7 +26,9 @@ export async function GET(
   request: Request,
   { params }: RouteContext<"/shop/customers/[id]/invoices/pdf">,
 ): Promise<Response> {
-  await requireUser();
+  const session = await requireUser();
+  const limited = rateLimitedResponse(`shop-pdf:${session.user.id}`, PDF_RATE_LIMIT);
+  if (limited) return limited;
 
   const { id } = await params;
   const customer = await getCustomer(id);

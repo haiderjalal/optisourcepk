@@ -9,6 +9,7 @@ import { ConfirmButton } from "@/components/ui/confirm-button";
 import { inputClass } from "@/components/ui/field";
 import { ShowMore } from "@/components/ui/show-more";
 import { listLimit } from "@/lib/list-pagination";
+import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 
 export const metadata: Metadata = { title: "RX lens descriptions" };
 
@@ -50,8 +51,7 @@ export default async function RxLensesPage({
             className="text-navy-300 pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
             aria-hidden
           />
-          <input
-            type="search"
+          <DebouncedSearchInput
             name="q"
             defaultValue={q ?? ""}
             placeholder="Brand, index or coating"

@@ -15,6 +15,8 @@ import {
   wantsDownload,
 } from "@/features/shop/pdf/pdfResponse";
 import { todayInKarachi } from "@/lib/format";
+import { rateLimitedResponse } from "@/lib/rateLimit";
+import { PDF_RATE_LIMIT } from "@/features/shop/pdf/pdfRateLimit";
 
 /**
  * GET /shop/customers/[id]/statement/pdf — the customer ledger as a PDF.
@@ -27,7 +29,9 @@ export async function GET(
   request: Request,
   { params }: RouteContext<"/shop/customers/[id]/statement/pdf">,
 ): Promise<Response> {
-  await requireUser();
+  const session = await requireUser();
+  const limited = rateLimitedResponse(`shop-pdf:${session.user.id}`, PDF_RATE_LIMIT);
+  if (limited) return limited;
 
   const { id } = await params;
   const customer = await getCustomer(id);

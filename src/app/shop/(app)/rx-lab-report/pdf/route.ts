@@ -15,6 +15,8 @@ import {
   pdfResponse,
   wantsDownload,
 } from "@/features/shop/pdf/pdfResponse";
+import { rateLimitedResponse } from "@/lib/rateLimit";
+import { PDF_RATE_LIMIT } from "@/features/shop/pdf/pdfRateLimit";
 
 /**
  * GET /shop/rx-lab-report/pdf?from=YYYY-MM-DD&to=YYYY-MM-DD — the RX lab report
@@ -24,7 +26,9 @@ import {
  * A missing or invalid range falls back to the current month, as the screen does.
  */
 export async function GET(request: Request): Promise<Response> {
-  await requireUser();
+  const session = await requireUser();
+  const limited = rateLimitedResponse(`shop-pdf:${session.user.id}`, PDF_RATE_LIMIT);
+  if (limited) return limited;
   if (!(await reportsUnlocked("rx-lab-report"))) return reportsLockedResponse();
 
   const url = new URL(request.url);
