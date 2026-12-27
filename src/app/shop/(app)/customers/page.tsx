@@ -12,6 +12,7 @@ import { whatsappNumber } from "@/features/shop/payments/reminder";
 import { listLimit } from "@/lib/list-pagination";
 import { formatPkr } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { DebouncedSearchInput } from "@/components/shared/DebouncedSearchInput";
 
 export const metadata: Metadata = { title: "Shops" };
 
@@ -50,8 +51,7 @@ export default async function CustomersPage({
             className="text-navy-300 pointer-events-none absolute top-1/2 left-3.5 size-4 -translate-y-1/2"
             aria-hidden
           />
-          <input
-            type="search"
+          <DebouncedSearchInput
             name="q"
             defaultValue={search}
             placeholder="Shop, owner, area or phone"

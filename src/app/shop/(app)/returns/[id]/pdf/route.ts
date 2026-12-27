@@ -9,6 +9,8 @@ import {
   pdfResponse,
   wantsDownload,
 } from "@/features/shop/pdf/pdfResponse";
+import { rateLimitedResponse } from "@/lib/rateLimit";
+import { PDF_RATE_LIMIT } from "@/features/shop/pdf/pdfRateLimit";
 
 /**
  * GET /shop/returns/[id]/pdf — a sales return as a PDF, laid out like the invoice
@@ -20,7 +22,9 @@ export async function GET(
   request: Request,
   { params }: { params: Promise<{ id: string }> },
 ): Promise<Response> {
-  await requireUser();
+  const session = await requireUser();
+  const limited = rateLimitedResponse(`shop-pdf:${session.user.id}`, PDF_RATE_LIMIT);
+  if (limited) return limited;
 
   const { id } = await params;
   const document = await getReturnDocument(id);
