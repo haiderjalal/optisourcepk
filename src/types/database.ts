@@ -261,6 +261,12 @@ type SupplierPaymentRow = {
   created_at: string;
 };
 
+type RxBatchOrderRow = {
+  order_id: string;
+  added_by: string | null;
+  added_at: string;
+};
+
 type OrderRow = {
   id: string;
   order_no: number;
@@ -498,6 +504,7 @@ type Generated =
 
 /** NOT NULL columns that carry a database default, so an insert may omit them. */
 type Defaulted =
+  | "added_at"
   | "order_no"
   | "priority"
   | "status"
@@ -576,6 +583,7 @@ export interface Database {
       purchase_invoices: Table<PurchaseInvoiceRow>;
       purchase_invoice_lines: Table<PurchaseInvoiceLineRow>;
       supplier_payments: Table<SupplierPaymentRow>;
+      rx_batch_orders: Table<RxBatchOrderRow>;
       trash: Table<TrashRow>;
     };
     Views: {

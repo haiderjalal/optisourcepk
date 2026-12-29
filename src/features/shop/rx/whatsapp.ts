@@ -1,3 +1,5 @@
+import type { Order } from "@/types/database";
+
 /**
  * WhatsApp messages for an RX job: the order to the lab, and "ready" to the
  * shop. Pure, so the order page and the check build the same text.
@@ -166,6 +168,53 @@ export function shopMessage(order: RxMessageOrder): string {
       ? `Invoice ${order.invoiceNo}: Rs ${order.amount.toLocaleString("en-PK", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`
       : null,
     "Thank you.",
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
+}
+
+/** The order fields the WhatsApp messages need, read from a saved RX order. */
+export function rxMessageOrderFrom(
+  order: Order,
+  shopName: string,
+): RxMessageOrder {
+  return {
+    rxNo: order.rx_no,
+    patientName: order.patient_name,
+    opticianName: order.order_by_name,
+    labOrderNo: order.lab_order_no,
+    lensType: order.rx_lens_type,
+    frameMaterial: order.frame_material,
+    frameType: order.frame_type,
+    notes: order.notes,
+    shopName,
+    invoiceNo: order.invoice_no,
+    amount: order.amount_incl_tax,
+  };
+}
+
+/**
+ * One saved batch of RX orders from any patients, in one message to the lab.
+ * Each order carries its place in the batch (1, 2, 3…) in the order it was saved.
+ */
+export function rxBatchMessage(
+  jobs: RxMessageJob[],
+  { includeOptician = false }: { includeOptician?: boolean } = {},
+): string {
+  if (jobs.length === 0) return "";
+
+  return [
+    `${jobs.length} RX ${jobs.length === 1 ? "order" : "orders"}`,
+    ...jobs.flatMap((job, index) => [
+      "",
+      `*${index + 1}. ${rxNo(job.order.rxNo)}*`,
+      job.order.labOrderNo ? `Lab order: ${job.order.labOrderNo}` : null,
+      includeOptician && job.order.opticianName
+        ? `Optician: ${job.order.opticianName}`
+        : null,
+      job.order.patientName ? `Patient: ${job.order.patientName}` : null,
+      ...jobBlock(job.order, job.lines),
+    ]),
   ]
     .filter((line) => line !== null)
     .join("\n");

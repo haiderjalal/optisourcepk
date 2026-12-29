@@ -11,6 +11,9 @@ import {
 import { RxStageControl } from "@/features/shop/rx/RxStageControl";
 import { RxHoldControl } from "@/features/shop/rx/RxHoldControl";
 import { RxRemoveFromInvoice } from "@/features/shop/rx/RxRemoveFromInvoice";
+import { RxBatchPanel } from "@/features/shop/rx/RxBatchPanel";
+import { RxBatchToggle } from "@/features/shop/rx/RxBatchToggle";
+import { listRxBatch } from "@/services/shop/rx-batch.service";
 import { RxPriceForm } from "@/features/shop/rx/RxPriceForm";
 import { RxLabOrderNumberButton } from "@/features/shop/rx/RxLabOrderNumberButton";
 import { ReadyToInvoice } from "@/features/shop/rx/ReadyToInvoice";
@@ -82,10 +85,15 @@ export default async function RxOrdersPage({
     status,
   };
 
-  const [jobs, ready] = await Promise.all([
+  const [jobs, ready, batch] = await Promise.all([
     listRxJobs(search, limit + 1),
     listReadyToInvoice(),
+    listRxBatch(),
   ]);
+  // Place in the batch, 1 for the first order saved: the number the lab sees.
+  const batchPosition = new Map(
+    batch.map((saved, index) => [saved.order.id, index + 1]),
+  );
   const hasMore = jobs.length > limit;
   const visibleJobs = jobs.slice(0, limit);
 
@@ -123,6 +131,8 @@ export default async function RxOrdersPage({
           </ButtonLink>
         </div>
       </div>
+
+      <RxBatchPanel jobs={batch} />
 
       <ReadyToInvoice shops={ready} />
 
@@ -441,6 +451,12 @@ export default async function RxOrdersPage({
                               />
                             </div>
                           )}
+                        {!job.voided && (
+                          <RxBatchToggle
+                            orderId={job.orderId}
+                            position={batchPosition.get(job.orderId) ?? null}
+                          />
+                        )}
                         {/* A reopened invoice is finished from its own page, where
                             it is edited and issued again; removing a job or
                             reopening it again works only on an issued one. */}

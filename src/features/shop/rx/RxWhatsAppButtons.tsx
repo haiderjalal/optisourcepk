@@ -7,9 +7,9 @@ import type { Order, OrderLine } from "@/types/database";
 import { formatRxNo } from "@/lib/format";
 import {
   patientLabMessage,
+  rxMessageOrderFrom,
   shopMessage,
   whatsappLink,
-  type RxMessageOrder,
 } from "./whatsapp";
 
 /**
@@ -34,19 +34,7 @@ export function RxWhatsAppButtons({
 
   if (order.voided_at) return null;
 
-  const toMessage = (o: Order): RxMessageOrder => ({
-    rxNo: o.rx_no,
-    patientName: o.patient_name,
-    opticianName: o.order_by_name,
-    labOrderNo: o.lab_order_no,
-    lensType: o.rx_lens_type,
-    frameMaterial: o.frame_material,
-    frameType: o.frame_type,
-    notes: o.notes,
-    shopName,
-    invoiceNo: o.invoice_no,
-    amount: o.amount_incl_tax,
-  });
+  const toMessage = (o: Order) => rxMessageOrderFrom(o, shopName);
   const message = toMessage(order);
   const labJobs = jobs.map((job) => ({
     order: toMessage(job.order),
