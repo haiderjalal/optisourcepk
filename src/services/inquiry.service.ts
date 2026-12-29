@@ -1,4 +1,5 @@
 import { getProductById } from "@/data/products";
+import { clean, escapeHtml, sendResendEmail } from "@/lib/email";
 import { logger } from "@/lib/logger";
 import { CONTACT, SITE } from "@/lib/site";
 import type { InquiryPayload } from "@/lib/validations/inquiry";
@@ -41,25 +42,6 @@ function resolveLines(payload: InquiryPayload): ResolvedLine[] {
       },
     ];
   });
-}
-
-/**
- * Strip anything that could break out of a header or an HTML body.
- * Everything a visitor typed passes through here before it reaches an email.
- */
-function clean(value: string): string {
-  return value
-    .replace(/[\r\n]+/g, " ")
-    .replace(/[<>]/g, "")
-    .trim();
-}
-
-function escapeHtml(value: string): string {
-  return value
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
 }
 
 function buildEmailHtml(
@@ -142,11 +124,10 @@ export async function notifyInquiry(
   payload: InquiryPayload,
   { reference, lines }: AcceptedInquiry,
 ): Promise<boolean> {
-  const apiKey = process.env.RESEND_API_KEY;
   const to = process.env.INQUIRY_NOTIFICATION_EMAIL ?? CONTACT.email;
   const from = process.env.INQUIRY_FROM_EMAIL;
 
-  if (!apiKey || !from) {
+  if (!process.env.RESEND_API_KEY || !from) {
     logger.warn("Inquiry notification skipped — email not configured", {
       reference,
       lineCount: lines.length,
@@ -154,50 +135,24 @@ export async function notifyInquiry(
     return false;
   }
 
-  // Never let a slow provider hold the request open.
-  const timeout = AbortSignal.timeout(8000);
-
-  try {
-    const response = await fetch("https://api.resend.com/emails", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      signal: timeout,
-      body: JSON.stringify({
-        from,
-        to,
-        reply_to: payload.email,
-        subject: `Trade inquiry ${reference} — ${clean(payload.businessName)}`,
-        html: buildEmailHtml(payload, lines, reference),
-        attachments: payload.voiceNote
-          ? [
-              {
-                filename: `voice-message-${reference}.${voiceNoteExtension(payload.voiceNote.mimeType)}`,
-                content: payload.voiceNote.data,
-              },
-            ]
-          : undefined,
-      }),
-    });
-
-    if (!response.ok) {
-      logger.error("Inquiry notification rejected by provider", {
-        reference,
-        status: response.status,
-      });
-      return false;
-    }
-
-    return true;
-  } catch (error) {
-    logger.error("Inquiry notification failed", {
-      reference,
-      reason: error instanceof Error ? error.message : "unknown",
-    });
-    return false;
-  }
+  return sendResendEmail(
+    {
+      from,
+      to,
+      replyTo: payload.email,
+      subject: `Trade inquiry ${reference} — ${clean(payload.businessName)}`,
+      html: buildEmailHtml(payload, lines, reference),
+      attachments: payload.voiceNote
+        ? [
+            {
+              filename: `voice-message-${reference}.${voiceNoteExtension(payload.voiceNote.mimeType)}`,
+              content: payload.voiceNote.data,
+            },
+          ]
+        : undefined,
+    },
+    { label: "Inquiry notification", context: { reference } },
+  );
 }
 
 /**
