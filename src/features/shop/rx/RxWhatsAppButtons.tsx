@@ -5,6 +5,7 @@ import { MessageCircle } from "lucide-react";
 import Link from "next/link";
 import type { Order, OrderLine } from "@/types/database";
 import { formatRxNo } from "@/lib/format";
+import { saveSentRxToBatchAction } from "./batch-actions";
 import {
   patientLabMessage,
   rxMessageOrderFrom,
@@ -31,8 +32,21 @@ export function RxWhatsAppButtons({
   shopName: string;
 }) {
   const [includeOptician, setIncludeOptician] = useState(false);
+  const [batchNote, setBatchNote] = useState<string | null>(null);
 
   if (order.voided_at) return null;
+
+  /** Sending to the lab also saves those orders to the RX batch, in sent order. */
+  function saveSent(orderIds: string[]): void {
+    setBatchNote(null);
+    saveSentRxToBatchAction(orderIds)
+      .then(() => setBatchNote(`Saved to the RX batch: ${orderIds.length} ${orderIds.length === 1 ? "order" : "orders"}.`))
+      .catch((error: unknown) =>
+        setBatchNote(
+          error instanceof Error ? error.message : "Could not save to the RX batch.",
+        ),
+      );
+  }
 
   const toMessage = (o: Order) => rxMessageOrderFrom(o, shopName);
   const message = toMessage(order);
@@ -47,6 +61,7 @@ export function RxWhatsAppButtons({
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-mist-200 pt-4">
       <WhatsAppLink
         href={whatsappLink(patientLabMessage(labJobs, { includeOptician }))}
+        onSend={() => saveSent(jobs.map((job) => job.order.id))}
         label={
           labJobs.length > 1
             ? `Send ${labJobs.length} orders on WhatsApp`
@@ -71,6 +86,11 @@ export function RxWhatsAppButtons({
           label="Send ready message on WhatsApp"
           primary
         />
+      )}
+      {batchNote && (
+        <p role="status" className="text-accent-700 w-full text-xs font-medium">
+          {batchNote}
+        </p>
       )}
       <p className="text-navy-400 w-full text-xs">
         {others.length > 0 && (
@@ -101,14 +121,20 @@ function WhatsAppLink({
   href,
   label,
   primary,
+  onSend,
 }: {
   href: string;
   label: string;
   primary: boolean;
+  /** Runs when the link is used to send, before WhatsApp opens. */
+  onSend?: () => void;
 }) {
   return (
     <a
       href={href}
+      target={onSend ? "_blank" : undefined}
+      rel={onSend ? "noopener noreferrer" : undefined}
+      onClick={onSend}
       className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors ${
         primary
           ? "bg-emerald-600 text-white hover:bg-emerald-700"
