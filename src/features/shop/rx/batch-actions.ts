@@ -27,6 +27,26 @@ export async function toggleRxBatchAction(formData: FormData): Promise<void> {
   revalidatePath("/shop/rx");
 }
 
+const sentSchema = z.object({
+  orderIds: z.array(z.uuid()).min(1).max(50),
+});
+
+/**
+ * Save the RX orders in a message just sent to the lab, in the order they were
+ * sent, so the batch follows the sends.
+ */
+export async function saveSentRxToBatchAction(orderIds: string[]): Promise<void> {
+  await requireUser();
+
+  const parsed = sentSchema.safeParse({ orderIds });
+  if (!parsed.success) return;
+
+  for (const orderId of parsed.data.orderIds) {
+    await addRxToBatch(orderId);
+  }
+  revalidatePath("/shop/rx");
+}
+
 /** Empty the batch, once it has been sent to the lab. */
 export async function clearRxBatchAction(): Promise<void> {
   await requireUser();
