@@ -154,7 +154,7 @@ export function InquiryForm() {
         className="rounded-card border border-emerald-200 bg-emerald-50/60 p-8 text-center"
         role="status"
       >
-        <span className="mx-auto grid size-14 place-items-center rounded-full bg-emerald-600/10">
+        <span className="motion-safe:animate-confirm mx-auto grid size-14 place-items-center rounded-full bg-emerald-600/10">
           <CheckCircle2 className="size-7 text-emerald-700" aria-hidden />
         </span>
         <h2 className="mt-5 text-xl font-bold">Inquiry received.</h2>

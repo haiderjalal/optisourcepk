@@ -2,6 +2,7 @@
 
 import { useId, useState } from "react";
 import { useForm } from "react-hook-form";
+import { CheckCircle2 } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 
 import { Button } from "@/components/ui/button";
@@ -77,7 +78,10 @@ export function FirstOrderForm() {
         role="status"
         className="border-mist-300 rounded-2xl border bg-white p-6 text-center"
       >
-        <p className="text-navy-700 text-base font-medium">{status.message}</p>
+        <span className="motion-safe:animate-confirm mx-auto grid size-14 place-items-center rounded-full bg-emerald-600/10">
+          <CheckCircle2 className="size-7 text-emerald-700" aria-hidden />
+        </span>
+        <p className="text-navy-700 mt-5 text-base font-medium">{status.message}</p>
       </div>
     );
   }
