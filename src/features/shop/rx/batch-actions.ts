@@ -25,6 +25,7 @@ export async function toggleRxBatchAction(formData: FormData): Promise<void> {
     await addRxToBatch(parsed.data.orderId);
   }
   revalidatePath("/shop/rx");
+  revalidatePath("/shop/orders", "layout");
 }
 
 const sentSchema = z.object({
@@ -45,6 +46,7 @@ export async function saveSentRxToBatchAction(orderIds: string[]): Promise<void>
     await addRxToBatch(orderId);
   }
   revalidatePath("/shop/rx");
+  revalidatePath("/shop/orders", "layout");
 }
 
 /** Empty the batch, once it has been sent to the lab. */
@@ -53,4 +55,5 @@ export async function clearRxBatchAction(): Promise<void> {
 
   await clearRxBatch();
   revalidatePath("/shop/rx");
+  revalidatePath("/shop/orders", "layout");
 }

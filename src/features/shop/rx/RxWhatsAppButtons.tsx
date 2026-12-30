@@ -6,6 +6,7 @@ import Link from "next/link";
 import type { Order, OrderLine } from "@/types/database";
 import { formatRxNo } from "@/lib/format";
 import { saveSentRxToBatchAction } from "./batch-actions";
+import { RxBatchToggle } from "./RxBatchToggle";
 import {
   patientLabMessage,
   rxMessageOrderFrom,
@@ -25,11 +26,14 @@ export function RxWhatsAppButtons({
   order,
   jobs,
   shopName,
+  batchPosition,
 }: {
   order: Order;
   /** This order and the patient's other RX orders booked the same day. */
   jobs: { order: Order; lines: OrderLine[] }[];
   shopName: string;
+  /** This order's place in the RX batch (1, 2, 3…), or null when not saved. */
+  batchPosition: number | null;
 }) {
   const [includeOptician, setIncludeOptician] = useState(false);
   const [batchNote, setBatchNote] = useState<string | null>(null);
@@ -59,6 +63,7 @@ export function RxWhatsAppButtons({
 
   return (
     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-mist-200 pt-4">
+      <RxBatchToggle orderId={order.id} position={batchPosition} />
       <WhatsAppLink
         href={whatsappLink(patientLabMessage(labJobs, { includeOptician }))}
         onSend={() => saveSent(jobs.map((job) => job.order.id))}
