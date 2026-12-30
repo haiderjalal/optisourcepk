@@ -30,6 +30,7 @@ import { RxWhatsAppButtons } from "@/features/shop/rx/RxWhatsAppButtons";
 import { RxLabelPrintPanel } from "@/features/shop/labels/RxLabelPrintPanel";
 import { rxLabelFor } from "@/features/shop/labels/rxLabel";
 import { listSamePatientSameDay } from "@/services/shop/rx.service";
+import { listRxBatch } from "@/services/shop/rx-batch.service";
 import {
   listReturns,
   returnedQuantities,
@@ -68,7 +69,7 @@ export default async function OrderPage({
 
   // Every read below depends only on the order, so they are made together in one
   // round trip rather than in two waves.
-  const [availability, account, billedOn, sameDay, returns] = await Promise.all(
+  const [availability, account, billedOn, sameDay, batch, returns] = await Promise.all(
     [
       // An RX order is made by a lab; there is no stock to check.
       canIssue && !order.is_rx ? checkOrderStock(id) : [],
@@ -79,6 +80,8 @@ export default async function OrderPage({
       order.billed_in ? getOrderReference(order.billed_in) : null,
       // The patient's other RX orders from the same day go to the lab together.
       order.is_rx ? listSamePatientSameDay(order) : [],
+      // The RX batch, so this order shows its place in it, if it is saved.
+      order.is_rx ? listRxBatch() : [],
       order.issued_at ? listReturns({ orderId: order.id, limit: 100 }) : [],
     ],
   );
@@ -316,6 +319,9 @@ export default async function OrderPage({
           <RxWhatsAppButtons
             order={order}
             jobs={sameDay}
+            batchPosition={
+              batch.findIndex((saved) => saved.order.id === order.id) + 1 || null
+            }
             shopName={
               order.customer?.shop_name ?? order.bill_to_shop ?? "the shop"
             }
