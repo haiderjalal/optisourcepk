@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  */
 
 export const inputClass =
-  "border-mist-300 focus:border-accent-600 aria-[invalid=true]:border-amber-400 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-colors disabled:bg-mist-100 disabled:text-navy-400";
+  "border-mist-300 focus:border-accent-600 focus:ring-accent-600/15 aria-[invalid=true]:border-amber-400 w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm outline-none transition-[border-color,box-shadow] focus:ring-4 disabled:bg-mist-100 disabled:text-navy-400";
 
 export function Field({
   name,
@@ -71,7 +71,7 @@ export function Field({
         </p>
       )}
       {error && (
-        <p id={errorId} className="mt-1.5 text-xs text-amber-700">
+        <p id={errorId} className="motion-safe:animate-shake mt-1.5 text-xs text-amber-700">
           {error}
         </p>
       )}
