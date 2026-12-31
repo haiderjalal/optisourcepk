@@ -2,19 +2,19 @@ import Image from "next/image";
 import { FRAME_GALLERY } from "@/data/frame-gallery";
 
 /**
- * A photo gallery of the frame assortment. Shown on the Optical Frames page
- * only; each photo has its own alt text, and the grid reflows from one column
- * on phones to four on large screens.
+ * A photo gallery of female frames. Shown on the Optical Frames page only; each
+ * photo has its own alt text, and the grid reflows from one column on phones to
+ * four on large screens.
  */
 export function FrameGallery() {
   return (
     <section aria-labelledby="frame-gallery-heading" className="container-brand py-14">
       <h2 id="frame-gallery-heading" className="eyebrow text-navy-400">
-        The assortment
+        Female frames
       </h2>
       <p className="text-navy-600 mt-3 max-w-prose text-sm leading-relaxed">
-        A selection from current stock. Ask us for the full range and its
-        sizes.
+        A selection of female frames from current stock. Ask us for the full
+        range and its sizes.
       </p>
       <ul className="mt-8 grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4">
         {FRAME_GALLERY.map((photo) => (

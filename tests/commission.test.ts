@@ -9,7 +9,7 @@ import {
   type CommissionOrder,
 } from "@/features/shop/commission/commission";
 
-function order(kind: CommissionOrder["kind"], id = kind): CommissionOrder {
+function order(kind: CommissionOrder["kind"], id: string = kind): CommissionOrder {
   return {
     id,
     kind,
