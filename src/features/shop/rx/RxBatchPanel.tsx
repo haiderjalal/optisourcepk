@@ -1,12 +1,8 @@
-import { MessageCircle } from "lucide-react";
 import { formatRxNo } from "@/lib/format";
 import type { RxBatchJob } from "@/services/shop/rx-batch.service";
 import { clearRxBatchAction } from "./batch-actions";
-import {
-  rxBatchMessage,
-  rxMessageOrderFrom,
-  whatsappLink,
-} from "./whatsapp";
+import { RxBatchSendLink } from "./RxBatchSendLink";
+import { rxBatchMessage, rxMessageOrderFrom } from "./whatsapp";
 
 /**
  * The saved RX batch: which orders are in it, the combined WhatsApp message to
@@ -16,12 +12,15 @@ import {
 export function RxBatchPanel({ jobs }: { jobs: RxBatchJob[] }) {
   if (jobs.length === 0) return null;
 
-  const message = rxBatchMessage(
-    jobs.map((job) => ({
-      order: rxMessageOrderFrom(job.order, job.shopName),
-      lines: job.lines,
-    })),
-  );
+  const batch = jobs.map((job) => ({
+    order: rxMessageOrderFrom(job.order, job.shopName),
+    lines: job.lines,
+  }));
+  const message = rxBatchMessage(batch);
+  const hasOptician = batch.some((job) => job.order.opticianName);
+  const messageWithOptician = hasOptician
+    ? rxBatchMessage(batch, { includeOptician: true })
+    : null;
 
   return (
     <section
@@ -45,13 +44,11 @@ export function RxBatchPanel({ jobs }: { jobs: RxBatchJob[] }) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <a
-            href={whatsappLink(message)}
-            className="inline-flex items-center gap-2 rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-medium text-white transition-colors hover:bg-emerald-700"
-          >
-            <MessageCircle className="size-4" aria-hidden />
-            Send {jobs.length} {jobs.length === 1 ? "order" : "orders"} on WhatsApp
-          </a>
+          <RxBatchSendLink
+            count={jobs.length}
+            message={message}
+            messageWithOptician={messageWithOptician}
+          />
           <form action={clearRxBatchAction}>
             <button
               type="submit"
@@ -63,8 +60,7 @@ export function RxBatchPanel({ jobs }: { jobs: RxBatchJob[] }) {
         </div>
       </div>
       <p className="text-navy-400 mt-3 text-xs">
-        Clear the batch once the lab has the message. The optician name is left
-        out.
+        Clear the batch once the lab has the message.
       </p>
     </section>
   );
