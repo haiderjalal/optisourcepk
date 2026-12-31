@@ -10,6 +10,7 @@ import {
   LayoutDashboard,
   Package,
   PackageCheck,
+  Percent,
   Receipt,
   Trash2,
   TrendingUp,
@@ -62,6 +63,7 @@ export const SHOP_NAV: ShopNavGroup[] = [
         icon: HandCoins,
       },
       { href: "/shop/expenses", label: "Expenses", icon: Receipt },
+      { href: "/shop/commission", label: "Commission", icon: Percent },
     ],
   },
   {
