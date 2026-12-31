@@ -5,6 +5,7 @@ import { ArrowRight } from "lucide-react";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { CatalogueBrowser } from "@/components/sections/CatalogueBrowser";
 import { CategoryIcon } from "@/components/shared/CategoryIcon";
+import { FrameGallery } from "@/components/sections/FrameGallery";
 import { CATEGORIES, getCategory } from "@/data/categories";
 import { getProductsByCategory } from "@/data/products";
 
@@ -72,6 +73,8 @@ export default async function CategoryPage({
           ranges={category.ranges}
         />
       </section>
+
+      {category.slug === "frames" && <FrameGallery />}
 
       {/* Sideways navigation to the rest of the catalogue */}
       <section className="border-navy-100 border-t bg-white py-14">
