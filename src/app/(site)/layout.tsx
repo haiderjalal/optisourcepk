@@ -2,6 +2,7 @@ import { CONTACT, SITE } from "@/lib/site";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { JsonLd } from "@/components/shared/JsonLd";
+import { NewYearOffer } from "@/features/first-order/NewYearOffer";
 
 /**
  * Chrome for the public marketing site.
@@ -53,6 +54,7 @@ export default function SiteLayout({ children }: LayoutProps<"/">) {
         {children}
       </main>
       <Footer />
+      <NewYearOffer />
     </div>
   );
 }
