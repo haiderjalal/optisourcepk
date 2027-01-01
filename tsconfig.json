@@ -31,5 +31,5 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "opticshop", "tests"]
+  "exclude": ["node_modules", "opticshop", "tests", "voice-agent"]
 }

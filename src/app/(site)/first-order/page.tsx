@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 
 import { PageHeader } from "@/components/layout/PageHeader";
 import { FirstOrderForm } from "@/features/first-order/FirstOrderForm";
+import { VoiceAssistantButton } from "@/features/voice-assistant/VoiceAssistantButton";
 import { CONTACT } from "@/lib/site";
 
 /**
@@ -26,7 +27,11 @@ export default function FirstOrderPage() {
         crumbs={[{ label: "First-order offer" }]}
       />
 
-      <section className="mx-auto max-w-xl px-5 py-12">
+      <section className="mx-auto max-w-xl space-y-6 px-5 py-12">
+        <VoiceAssistantButton
+          form="first-order"
+          hint="Prefer to speak? Our AI assistant can take your details and prescription by voice."
+        />
         <FirstOrderForm />
 
         <p className="text-navy-500 mt-6 text-center text-sm">

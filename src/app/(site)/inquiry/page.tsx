@@ -4,6 +4,7 @@ import { PageHeader } from "@/components/layout/PageHeader";
 import { InquiryFormLoader } from "@/features/inquiry/InquiryFormLoader";
 import { InquiryOfflineSupport } from "@/features/inquiry/offline/InquiryOfflineSupport";
 import { RequestList } from "@/features/inquiry/RequestList";
+import { VoiceAssistantButton } from "@/features/voice-assistant/VoiceAssistantButton";
 import { CONTACT } from "@/lib/site";
 
 export const metadata: Metadata = {
@@ -43,6 +44,12 @@ export default function InquiryPage() {
         <div className="grid gap-10 lg:grid-cols-[1.25fr_1fr] lg:gap-14">
           <div className="order-2 lg:order-1">
             <InquiryOfflineSupport />
+            <div className="mb-6">
+              <VoiceAssistantButton
+                form="trade-inquiry"
+                hint="Prefer to speak? Our AI assistant can take your trade details by voice."
+              />
+            </div>
             <InquiryFormLoader />
           </div>
 
