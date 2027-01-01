@@ -1,5 +1,5 @@
 {
   "extends": "./tsconfig.json",
   "include": ["**/*.ts", "**/*.tsx", "**/*.mts"],
-  "exclude": ["node_modules", "opticshop"]
+  "exclude": ["node_modules", "opticshop", "voice-agent"]
 }

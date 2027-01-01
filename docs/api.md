@@ -76,6 +76,58 @@ _Known ceilings_ in [`architecture.md`](architecture.md).
 
 ---
 
+## `POST /api/voice-assistant/token`
+
+Starts a "Talk to AI" session for one form. Public, rate limited to 6 requests per IP every 10 minutes. No authentication. Details in [voice-assistant.md](voice-assistant.md).
+
+### Request
+
+```json
+{ "form": "first-order" }
+```
+
+`form` is `first-order` or `trade-inquiry`. Anything else returns `422`.
+
+### Responses
+
+- `200`: `{ "success": true, "message": "...", "data": { "serverUrl", "token", "roomName" } }`. The token is valid for 10 minutes and can only publish the microphone.
+- `422`: the form is not one of the two supported values.
+- `429`: too many requests. `Retry-After` gives the wait in seconds.
+- `503`: LiveKit is not configured or unavailable. The form still works.
+
+## `POST /api/voice-assistant/submissions`
+
+Receives a request the voice agent has captured. **Not for visitors.** Only the voice agent calls it, with the shared secret.
+
+### Headers
+
+`Authorization: Bearer <VOICE_ASSISTANT_SECRET>`. Missing, wrong, or unset secrets return `401`.
+
+### Request
+
+```jsonc
+{
+  "kind": "first-order", // or "trade-inquiry"
+  "fields": {
+    "name": "Ayesha Malik",
+    "address": "House 12, Street 4, F-7/2, Islamabad",
+    "whatsapp": "0300 1234567",
+    "prescription": "R: -1.25 -0.50 x 90  PD 62"
+  }
+}
+```
+
+The `fields` object takes the same rules as the typed form for that `kind`. The trade form's `lines` and `voiceNote` do not apply.
+
+### Responses
+
+- `200`: `{ "success": true, "message": "...", "data": { "reference": "OSP-…" } }`. Sent only after the email was accepted by Resend.
+- `401`: bad or missing secret. Nothing is sent.
+- `413`: body over 16 KB.
+- `422`: `errors` maps each incorrect field name to its messages, and `message` names the fields to ask for again.
+- `503`: the email was not delivered. The visitor is told to try again or WhatsApp the team.
+- `500`: unexpected failure, logged without personal details.
+
 ## `GET /api/health`
 
 Liveness probe.

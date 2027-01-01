@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // The LiveKit agent is a separate Node package with its own config.
+    "voice-agent/**",
   ]),
 ]);
 
