@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { VoiceRxPanel } from "@/features/shop/rx/VoiceRxPanel";
 import type { RxVoiceFill } from "@/features/shop/rx/voiceFill";
+import { VOICE_ENTRY_ENABLED } from "@/constants/features";
 import { formatAmount } from "@/lib/format";
 import type {
   Customer,
@@ -280,7 +281,9 @@ export function RxOrderForm({
       <input type="hidden" name="isRx" value="true" />
       <input type="hidden" name="lines" value={JSON.stringify(payload)} />
 
-      <VoiceRxPanel customers={customers} onApply={applyVoice} />
+      {VOICE_ENTRY_ENABLED && (
+        <VoiceRxPanel customers={customers} onApply={applyVoice} />
+      )}
 
       <section className="shadow-lift rounded-2xl bg-white p-5 sm:p-6">
         <div className="grid gap-4 sm:grid-cols-2">
